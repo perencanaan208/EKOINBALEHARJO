@@ -172,7 +172,7 @@
     transition:opacity .4s ease;
   }
   #wrapperSplash .pesan.sembunyi{ opacity:0; }
-  @media (prefers-reduced-motion:reduce){ #wrapperSplash .logo-box{ animation:none; } }
+  /* Sengaja tanpa @media(prefers-reduced-motion): PC yang mematikan efek animasi Windows membuat logo tampak diam. */
   /* Progres pemuatan (menggantikan spinner berputar): persentase + bilah di bawah teks. */
   #wrapperSplash .progres{ width:min(320px,76vw); margin-top:26px; text-align:center; }
   #wrapperSplash .progres .persen{ font-size:30px; font-weight:800; letter-spacing:.5px; line-height:1; color:#fff; }
