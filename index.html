@@ -7009,7 +7009,7 @@ function buatRunnerApi_(){
       fetch(API_URL_, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ fn: nama, args: Array.prototype.slice.call(arguments) })
+        body: JSON.stringify({ fn: nama, args: Array.prototype.slice.call(arguments), rid: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) })
       }).then(function(r){
         if(!r.ok) throw new Error('Server menjawab ' + r.status);
         return r.json();
@@ -17016,6 +17016,7 @@ function confirmDeleteRkat_(id){
         loadRkatList_();
       } else {
         showToast((res && res.message) || 'Gagal menghapus RKAT.', 'error');
+        loadRkatList_();
       }
     }).catch(function(err){ closeModal('modalConfirm'); showToast('Gagal: ' + err.message, 'error'); });
   });
