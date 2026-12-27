@@ -2400,6 +2400,20 @@ div[style*="font-weight:700;text-decoration:underline"],
      orientasi cetak jadi potrait KHUSUS laporan ini, tanpa mengubah orientasi
      landscape default (@page di atas) yang dipakai laporan-laporan lain. -->
 <style id="dynamicPrintOrientation"></style>
+<style>
+#pestaSambutan{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;background:rgba(6,40,24,.68);transition:opacity .45s;}
+#pestaSambutan.pesta-pergi{opacity:0;pointer-events:none;}
+.pesta-bintang{position:absolute;top:-40px;pointer-events:none;z-index:2;animation:pestaJatuh linear infinite;}
+@keyframes pestaJatuh{to{transform:translateY(calc(100vh + 80px)) rotate(540deg);}}
+.pesta-kartu{position:relative;z-index:3;width:100%;max-width:430px;max-height:100%;overflow:auto;text-align:center;padding:30px 24px 24px;border-radius:24px;color:#fff;background:linear-gradient(160deg,#17794a,#0b4429);border:3px solid #f2c14e;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:pestaMuncul .6s cubic-bezier(.2,1.5,.4,1) both;}
+@keyframes pestaMuncul{from{transform:scale(.4);opacity:0;}to{transform:scale(1);opacity:1;}}
+.pesta-ikon{font-size:54px;line-height:1.1;}
+.pesta-salam{margin-top:6px;font-size:15px;font-weight:600;}
+.pesta-nama{margin:6px 0 10px;font-size:32px;font-weight:800;color:#ffd96a;word-break:break-word;}
+.pesta-teks{font-size:13.5px;line-height:1.6;}
+.pesta-motto{margin-top:12px;font-size:12px;font-style:italic;color:#ffe9a8;}
+.pesta-tombol{margin-top:18px;border:0;border-radius:999px;padding:12px 28px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2c14e;color:#0b4429;}
+</style>
 </head>
 <body>
 
@@ -8199,7 +8213,8 @@ function terapkanDataAwal_(data, isFreshLogin){
   }
 
   if(isFreshLogin){
-    showToast('Berhasil masuk. Selamat datang, ' + (STATE.session.nama || '') + '!');
+    if(res.data.session && normalizeKeyClient_(res.data.session.role) === 'admin') pestaSambutan_(res.data.session.nama || 'Admin');
+    else showToast('Berhasil masuk. Selamat datang, ' + (STATE.session.nama || '') + '!');
   }
 
   // Prefetch data Mode Publik diam-diam di background selagi user masih
@@ -16001,6 +16016,41 @@ function terapkanLabelTombolSetoran_(){
 // supaya klik "Simpan Rincian Uang" otomatis ikut menyimpan rincian di
 // atasnya kalau memang belum sempat disimpan petugas (lihat penjelasan di
 // saveRincianUangHandler).
+// ================= SAMBUTAN MERIAH UNTUK ADMIN (bintang berjatuhan) =================
+function pestaSambutan_(nama){
+  var lama = document.getElementById('pestaSambutan');
+  if(lama) lama.remove();
+  var jam = new Date().getHours();
+  var waktu = jam < 4 ? 'Selamat Malam' : jam < 11 ? 'Selamat Pagi' : jam < 15 ? 'Selamat Siang' : jam < 18 ? 'Selamat Sore' : 'Selamat Malam';
+  var lapis = document.createElement('div');
+  lapis.id = 'pestaSambutan';
+  var hujan = '';
+  var simbol = ['★','✦','✶','⭐','✨','🎉','🎊'];
+  var warna = ['#ffd54a','#ffffff','#ff7aa2','#6fe3a5','#7cc8ff','#ffb347'];
+  for(var i = 0; i < 70; i++){
+    hujan += '<span class="pesta-bintang" style="left:' + (Math.random() * 100).toFixed(1) + '%;color:' + warna[i % warna.length] +
+      ';font-size:' + (12 + Math.random() * 20).toFixed(0) + 'px;animation-duration:' + (2.6 + Math.random() * 2.8).toFixed(2) +
+      's;animation-delay:' + (Math.random() * 2.5).toFixed(2) + 's;">' + simbol[i % simbol.length] + '</span>';
+  }
+  lapis.innerHTML = hujan +
+    '<div class="pesta-kartu" role="dialog" aria-label="Sambutan">' +
+      '<div class="pesta-ikon">🎉</div>' +
+      '<div class="pesta-salam">Assalamu’alaikum, ' + waktu + '</div>' +
+      '<div class="pesta-nama">' + escapeHtml(nama) + '</div>' +
+      '<div class="pesta-teks">Selamat berkhidmat di UPZISNU Ranting Baleharjo.<br>Semoga setiap amanah hari ini menjadi berkah. Aamiin 🤲</div>' +
+      '<div class="pesta-motto">Dari Umat, oleh Umat, untuk Umat</div>' +
+      '<button type="button" class="pesta-tombol">Bismillah, Mulai</button>' +
+    '</div>';
+  document.body.appendChild(lapis);
+  var tutup = function(){
+    if(!lapis.parentNode || lapis.classList.contains('pesta-pergi')) return;
+    lapis.classList.add('pesta-pergi');
+    setTimeout(function(){ lapis.remove(); }, 450);
+  };
+  lapis.addEventListener('click', function(e){ if(e.target === lapis || e.target.className === 'pesta-tombol') tutup(); });
+  setTimeout(tutup, 7000);
+}
+
 // ================= SIMPAN OTOMATIS (Rincian per Kotak & Rincian Uang) =================
 // Tersimpan 1,5 detik setelah berhenti mengetik. Data difoto saat diketik, jadi ganti bulan/petugas tidak tertukar.
 // Semua kiriman (otomatis maupun tombol Simpan) diantrekan supaya tidak saling mendahului.
