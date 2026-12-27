@@ -2439,6 +2439,31 @@ div[style*="font-weight:700;text-decoration:underline"],
      saat print. Lihat @media print untuk gaya cetaknya. -->
 <div id="printFooterLabel">Dicetak dari E-KOIN UPZISNU Baleharjo</div>
 
+<!-- Layar pembuka singkat: paling cepat 0,6 detik, paling lama 1,5 detik -->
+<div id="splashAwal" role="status" style="position:fixed;inset:0;z-index:200000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;background:linear-gradient(135deg,#0b4429,#17794a);font-family:sans-serif;transition:opacity .2s;">
+  <style>@keyframes splashPutar{to{transform:rotate(360deg)}}</style>
+  <img src="ekoin-icon-192.png" alt="" style="width:104px;height:104px;object-fit:contain;background:#fff;border-radius:50%;padding:8px;">
+  <div style="margin:18px 0;width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#f2c14e;animation:splashPutar .7s linear infinite;"></div>
+  <div style="font-size:14px;font-weight:600;">SELAMAT DATANG DI</div>
+  <div style="font-size:21px;font-weight:800;margin:4px 0;">E-KOIN UPZISNU CARE - LAZISNU</div>
+  <div style="font-size:14px;font-weight:600;">DESA BALEHARJO</div>
+  <div style="font-size:12px;margin-top:16px;opacity:.85;">Memuat data...</div>
+</div>
+<script>
+var SPLASH_MULAI_ = Date.now();
+function tutupSplashAwal_(){
+  var el = document.getElementById('splashAwal');
+  if(!el) return;
+  setTimeout(function(){
+    el.style.opacity = '0';
+    el.style.pointerEvents = 'none';
+    setTimeout(function(){ el.remove(); }, 220);
+  }, Math.max(0, 600 - (Date.now() - SPLASH_MULAI_)));
+}
+if(window.parent !== window) document.getElementById('splashAwal').remove(); // pembungkus iframe punya splash sendiri
+else setTimeout(tutupSplashAwal_, 1500);
+</script>
+
 <!-- ============ LOADING ============ -->
 <div id="loadingScreen">
   <div class="coin-icon" id="loadingCoinIcon">🪙</div>
@@ -7202,6 +7227,7 @@ function kirimLogoKeWrapper_(){
 function siapKeWrapper_(){
   if(SUDAH_KIRIM_SIAP_) return;
   SUDAH_KIRIM_SIAP_ = true;
+  tutupSplashAwal_();
   kirimPesanKeWrapper_({ tipe: 'ekoin-siap' });
 }
 
