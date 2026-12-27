@@ -18471,6 +18471,7 @@ function populateRekapRincianDropdowns_(){
 
 var STATE_REKAP_SUM_PER_DENOM = {};
 var STATE_VERIFIKASI_COUNTS = {};
+var STATE_VERIFIKASI_TERSIMPAN = {}; // nilai yang sudah ada di server (kolom hijau)
 var STATE_KONSUMSI_RINCIAN = 0;
 var STATE_SELISIH_RINCIAN = 0; // Selisih (diinput di Rekap Petugas) -- ikut mengurangi rekap setoran, sama seperti Konsumsi
 var STATE_NOMOR_SETOR_KOIN = 1;
@@ -18504,6 +18505,10 @@ function generateRekapRincian(senyap){
     STATE_REKAP_SUM_PER_DENOM = d.sumPerDenom;
     LAST_REKAP_RINCIAN = d;
     STATE_VERIFIKASI_COUNTS = (resVerif && resVerif.success) ? resVerif.data.counts : {};
+    STATE_VERIFIKASI_TERSIMPAN = JSON.parse(JSON.stringify(STATE_VERIFIKASI_COUNTS || {}));
+    // Isian yang masih menunggu dikirim jangan tertimpa data lama dari server
+    var menunggu = AUTO_.tunda['saveVerifikasiUang|' + bulan];
+    if(menunggu) STATE_VERIFIKASI_COUNTS = JSON.parse(JSON.stringify(menunggu.counts));
     // Nomor urut SP Setor Koin bulan ini (dihitung server dari urutan
     // kronologis bulan yang punya Verifikasi Uang di tahun yang sama, lihat
     // getVerifikasiUang di server) — dipakai kalau Admin cetak SP Setor Koin.
@@ -18564,7 +18569,7 @@ function renderVerifikasiDenomRows_(containerId, denomList){
       '<div style="display:flex;align-items:center;gap:6px;">' +
         '<span style="font-size:11.5px;color:var(--teks-muda);">Rp</span>' +
         '<input type="text" inputmode="numeric" placeholder="0" value="' + (verifVal > 0 ? formatAngka(verifVal) : '') +
-          '" class="denom-input denom-input-sm ' + (verifVal > 0 ? 'setor-filled' : 'setor-empty') + '" ' +
+          '" class="denom-input denom-input-sm ' + kelasVerif_(d.key, verifVal) + '" data-verif="' + d.key + '" ' +
           'oninput="onVerifikasiInputChange_(this, \'' + d.key + '\')">' +
         '<span id="selisihRow_' + d.key + '" style="font-size:11px;white-space:nowrap;min-width:70px;text-align:right;">' + selisihHtml + '</span>' +
       '</div>' +
@@ -18591,9 +18596,44 @@ function renderVerifikasiRows_(){
 function onVerifikasiInputChange_(el, key){
   var value = parseRupiahInput_(el.value);
   el.value = value > 0 ? formatAngka(value) : '';
-  el.classList.toggle('setor-filled', value > 0);
-  el.classList.toggle('setor-empty', value <= 0);
   updateVerifikasiValue(key, value);
+  warnaiVerif_(el, key);
+  jadwalAutoVerif_();
+}
+function kelasVerif_(key, nilai){
+  if(!(nilai > 0)) return 'setor-empty';
+  return nilai === (Number(STATE_VERIFIKASI_TERSIMPAN[key]) || 0) ? 'setor-saved' : 'setor-filled';
+}
+function warnaiVerif_(el, key){
+  el.classList.remove('setor-empty', 'setor-filled', 'setor-saved');
+  el.classList.add(kelasVerif_(key, Number(STATE_VERIFIKASI_COUNTS[key]) || 0));
+}
+function tandaiVerifTersimpan_(bulan, counts){
+  if(document.getElementById('rekapRincianBulan').value !== bulan) return;
+  STATE_VERIFIKASI_TERSIMPAN = JSON.parse(JSON.stringify(counts));
+  [].forEach.call(document.querySelectorAll('input[data-verif]'), function(el){ warnaiVerif_(el, el.getAttribute('data-verif')); });
+}
+// Simpan otomatis 1,5 detik setelah berhenti mengetik (antrean yang sama dengan setoran petugas)
+function jadwalAutoVerif_(){
+  var bulan = document.getElementById('rekapRincianBulan').value;
+  if(!bulan) return;
+  var counts = JSON.parse(JSON.stringify(STATE_VERIFIKASI_COUNTS));
+  batalAutoVerif_(bulan);
+  var k = 'saveVerifikasiUang|' + bulan;
+  var kirim = function(){
+    clearTimeout(AUTO_.tunda[k].timer);
+    delete AUTO_.tunda[k];
+    antriSimpan_('saveVerifikasiUang', { bulan: bulan, counts: counts }).then(function(res){
+      if(!res || !res.success){ showToast((res && res.message) || 'Gagal menyimpan otomatis. Klik Simpan Verifikasi.', 'error'); return; }
+      if(!AUTO_.tunda[k]) tandaiVerifTersimpan_(bulan, counts);
+      notifTersimpan_('Verifikasi uang sudah tersimpan');
+    }).catch(function(err){ showToast('Belum tersimpan: ' + err.message + '. Klik Simpan Verifikasi.', 'error'); });
+  };
+  AUTO_.tunda[k] = { kirim: kirim, counts: counts, timer: setTimeout(kirim, 1500) };
+}
+function batalAutoVerif_(bulan){
+  var k = 'saveVerifikasiUang|' + bulan;
+  if(AUTO_.tunda[k]){ clearTimeout(AUTO_.tunda[k].timer); delete AUTO_.tunda[k]; }
 }
 
 function updateVerifikasiValue(key, value){
@@ -18670,9 +18710,12 @@ function saveVerifikasiHandler(){
   var btn = document.getElementById('btnSimpanVerifikasi');
   setBtnLoading(btn, true, 'Menyimpan...');
 
-  callServer('saveVerifikasiUang', STATE.token, { bulan: bulan, counts: STATE_VERIFIKASI_COUNTS }).then(function(res){
+  batalAutoVerif_(bulan);
+  var dikirim = JSON.parse(JSON.stringify(STATE_VERIFIKASI_COUNTS));
+  antriSimpan_('saveVerifikasiUang', { bulan: bulan, counts: dikirim }).then(function(res){
     setBtnLoading(btn, false, null, '💾 Simpan Verifikasi');
     if(res && res.success){
+      tandaiVerifTersimpan_(bulan, dikirim);
       showToast('Verifikasi uang tersimpan.');
     } else {
       showToast((res && res.message) || 'Gagal menyimpan verifikasi.', 'error');
