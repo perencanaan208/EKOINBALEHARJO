@@ -2439,27 +2439,6 @@ div[style*="font-weight:700;text-decoration:underline"],
      saat print. Lihat @media print untuk gaya cetaknya. -->
 <div id="printFooterLabel">Dicetak dari E-KOIN UPZISNU Baleharjo</div>
 
-<!-- Layar pembuka: tampil seketika, hilang saat data pertama sudah tampil (lihat siapKeWrapper_) -->
-<div id="splashAwal" role="status" aria-label="Memuat" style="position:fixed;inset:0;z-index:200000;display:flex;align-items:center;justify-content:center;background:#e9f3ec;transition:opacity .25s;">
-  <style>@keyframes splashPutar{to{transform:rotate(360deg)}}</style>
-  <div style="width:36px;height:36px;border-radius:50%;border:4px solid rgba(15,81,50,.18);border-top-color:#0f5132;animation:splashPutar .9s linear infinite;"></div>
-</div>
-<script>
-(function(){
-  var el = document.getElementById('splashAwal');
-  // Di dalam iframe (pembungkus lama) sudah ada splash sendiri
-  if(window.parent !== window){ el.remove(); return; }
-  setTimeout(tutupSplashAwal_, 15000); // jaga-jaga bila server tidak menjawab
-})();
-function tutupSplashAwal_(){
-  var el = document.getElementById('splashAwal');
-  if(!el) return;
-  el.style.opacity = '0';
-  el.style.pointerEvents = 'none';
-  setTimeout(function(){ el.remove(); }, 400);
-}
-</script>
-
 <!-- ============ LOADING ============ -->
 <div id="loadingScreen">
   <div class="coin-icon" id="loadingCoinIcon">🪙</div>
@@ -7223,7 +7202,6 @@ function kirimLogoKeWrapper_(){
 function siapKeWrapper_(){
   if(SUDAH_KIRIM_SIAP_) return;
   SUDAH_KIRIM_SIAP_ = true;
-  tutupSplashAwal_();
   kirimPesanKeWrapper_({ tipe: 'ekoin-siap' });
 }
 
@@ -7315,7 +7293,7 @@ function showPublicScreen(){
     }
   }catch(e){ dariCacheLocal = false; }
 
-  if(!dariCacheLocal) document.getElementById('loadingScreen').style.display = 'flex';
+  if(!dariCacheLocal) tampilkanKerangka_();
 
   // Dulu 2 langkah berurutan (loginPublic() dulu, baru getInitialData()
   // pakai token hasilnya) — sekarang digabung jadi 1x panggilan RPC saja
@@ -8108,7 +8086,7 @@ function bootApp(isFreshLogin){
     // Baru di sini wajar tampilkan #loadingScreen penuh layar -- ini kasus
     // buka halaman/refresh dengan token tersimpan TANPA cache sama sekali,
     // jadi memang belum ada apa pun yang bisa ditampilkan duluan.
-    document.getElementById('loadingScreen').style.display = 'flex';
+    tampilkanKerangka_();
   }
   // isFreshLogin=true (baru saja Login dari overlay di atas Mode Publik)
   // SENGAJA TIDAK PERNAH menampilkan #loadingScreen -- Dashboard versi
@@ -8179,7 +8157,19 @@ function bootApp(isFreshLogin){
 // Dipakai bersama oleh bootApp() (login akun / restore sesi tersimpan) dan
 // showPublicScreen() (getInitialDataPublic) — supaya proses "terapkan data
 // awal hasil server ke layar" cuma ditulis SEKALI, tidak dobel di 2 tempat.
+// Sekali klik langsung tampil: menu + judul muncul sebelum server menjawab, angkanya menyusul.
+function tampilkanKerangka_(){
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  if(!STATE.session) renderAppNav_(['dashboard', 'galeri']);
+  // tombol Login/Logout disembunyikan sampai diketahui sudah login atau belum
+  [].forEach.call(document.querySelectorAll('#appTopbar .topbar-account-hp'), function(b){ b.style.visibility = 'hidden'; });
+  var grid = document.getElementById('statGridKiri');
+  if(grid && !grid.children.length) grid.innerHTML = '<div class="loading-inline" style="grid-column:1/-1;padding:28px 0;"><div class="spinner-sm"></div> Memuat ringkasan...</div>';
+}
+
 function terapkanDataAwal_(data, isFreshLogin){
+  [].forEach.call(document.querySelectorAll('#appTopbar .topbar-account-hp'), function(b){ b.style.visibility = ''; });
   setTimeout(siapKeWrapper_, 0); // data pertama sudah dirender -> splash pembungkus boleh hilang
   document.getElementById('loadingScreen').style.display = 'none';
   STATE.session = data.session;
