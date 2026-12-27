@@ -2410,6 +2410,7 @@ div[style*="font-weight:700;text-decoration:underline"],
 .pesta-ikon{font-size:54px;line-height:1.1;}
 .pesta-salam{margin-top:6px;font-size:15px;font-weight:600;}
 .pesta-nama{margin:6px 0 10px;font-size:32px;font-weight:800;color:#ffd96a;word-break:break-word;}
+.pesta-peran{display:inline-block;margin:0 0 12px;padding:3px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:700;}
 .pesta-teks{font-size:13.5px;line-height:1.6;}
 .pesta-motto{margin-top:12px;font-size:12px;font-style:italic;color:#ffe9a8;}
 .pesta-tombol{margin-top:18px;border:0;border-radius:999px;padding:12px 28px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2c14e;color:#0b4429;}
@@ -2439,21 +2440,15 @@ div[style*="font-weight:700;text-decoration:underline"],
 <div id="printFooterLabel">Dicetak dari E-KOIN UPZISNU Baleharjo</div>
 
 <!-- Layar pembuka: tampil seketika, hilang saat data pertama sudah tampil (lihat siapKeWrapper_) -->
-<div id="splashAwal" role="status" style="position:fixed;inset:0;z-index:200000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;background:linear-gradient(135deg,#0b4429,#17794a);font-family:sans-serif;transition:opacity .35s;">
+<div id="splashAwal" role="status" aria-label="Memuat" style="position:fixed;inset:0;z-index:200000;display:flex;align-items:center;justify-content:center;background:#e9f3ec;transition:opacity .25s;">
   <style>@keyframes splashPutar{to{transform:rotate(360deg)}}</style>
-  <img id="splashLogo" src="ekoin-icon-192.png" alt="" style="width:104px;height:104px;object-fit:contain;background:#fff;border-radius:50%;padding:8px;">
-  <div style="margin:18px 0;width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#f2c14e;animation:splashPutar .9s linear infinite;"></div>
-  <div style="font-size:14px;font-weight:600;">SELAMAT DATANG DI</div>
-  <div style="font-size:21px;font-weight:800;margin:4px 0;">E-KOIN UPZISNU CARE - LAZISNU</div>
-  <div style="font-size:14px;font-weight:600;">DESA BALEHARJO</div>
-  <div style="font-size:12px;margin-top:16px;opacity:.85;">Memuat data...</div>
+  <div style="width:36px;height:36px;border-radius:50%;border:4px solid rgba(15,81,50,.18);border-top-color:#0f5132;animation:splashPutar .9s linear infinite;"></div>
 </div>
 <script>
 (function(){
   var el = document.getElementById('splashAwal');
   // Di dalam iframe (pembungkus lama) sudah ada splash sendiri
   if(window.parent !== window){ el.remove(); return; }
-  try{ var logo = localStorage.getItem('ekoin_logo_splash'); if(logo) document.getElementById('splashLogo').src = logo; }catch(e){}
   setTimeout(tutupSplashAwal_, 15000); // jaga-jaga bila server tidak menjawab
 })();
 function tutupSplashAwal_(){
@@ -7222,7 +7217,6 @@ function kirimLogoKeWrapper_(){
     var src = STATE_ORG_SETTINGS && STATE_ORG_SETTINGS.logoUrl;
     if(!src || src === LOGO_TERKIRIM_ || !/^(data:image\/|https:\/\/)/.test(src)) return;
     LOGO_TERKIRIM_ = src;
-    localStorage_set('ekoin_logo_splash', src);
     kirimPesanKeWrapper_({ tipe: 'ekoin-logo', src: src });
   }catch(e){}
 }
@@ -8242,7 +8236,9 @@ function terapkanDataAwal_(data, isFreshLogin){
   }
 
   if(isFreshLogin){
-    if(data.session && normalizeKeyClient_(data.session.role) === 'admin') pestaSambutan_(data.session.nama || 'Admin');
+    var peran = data.session ? normalizeKeyClient_(data.session.role) : '';
+    var SEBUTAN = { admin: 'Admin', petugas: 'Petugas Koin', sekretaris: 'Sekretaris', bendahara: 'Bendahara' };
+    if(SEBUTAN[peran]) pestaSambutan_(data.session.nama || SEBUTAN[peran], SEBUTAN[peran]);
     else showToast('Berhasil masuk. Selamat datang, ' + (STATE.session.nama || '') + '!');
   }
 
@@ -16046,7 +16042,7 @@ function terapkanLabelTombolSetoran_(){
 // atasnya kalau memang belum sempat disimpan petugas (lihat penjelasan di
 // saveRincianUangHandler).
 // ================= SAMBUTAN MERIAH UNTUK ADMIN (bintang berjatuhan) =================
-function pestaSambutan_(nama){
+function pestaSambutan_(nama, sebutan){
   var lama = document.getElementById('pestaSambutan');
   if(lama) lama.remove();
   var jam = new Date().getHours();
@@ -16066,6 +16062,7 @@ function pestaSambutan_(nama){
       '<div class="pesta-ikon">🎉</div>' +
       '<div class="pesta-salam">Assalamu’alaikum, ' + waktu + '</div>' +
       '<div class="pesta-nama">' + escapeHtml(nama) + '</div>' +
+      (sebutan ? '<div class="pesta-peran">' + sebutan + '</div>' : '') +
       '<div class="pesta-teks">Selamat berkhidmat di UPZISNU Ranting Baleharjo.<br>Semoga setiap amanah hari ini menjadi berkah. Aamiin 🤲</div>' +
       '<div class="pesta-motto">Dari Umat, oleh Umat, untuk Umat</div>' +
       '<button type="button" class="pesta-tombol">Bismillah, Mulai</button>' +
