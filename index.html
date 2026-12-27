@@ -7682,7 +7682,13 @@ function mulaiPramuatMenu_(){
   var antrean = daftarPramuat_();
   var tabAsal = {}; // menu -> tab semula
   antrean.forEach(function(it){ if(!(it.menu in tabAsal)) tabAsal[it.menu] = { view: it.view, tab: ambilTabMenu_(it.menu, it.view) }; });
-  var idx = 0;
+  // Beberapa MENU dimuat bersamaan (maks. 3); sub menu di dalam satu menu tetap berurutan.
+  var grup = [], peta = {};
+  antrean.forEach(function(it){
+    if(!peta[it.menu]){ peta[it.menu] = []; grup.push(peta[it.menu]); }
+    peta[it.menu].push(it);
+  });
+  var diamAktif = 0, pekerjaAktif = 0;
 
   function selesaiSemua(){
     PRAMUAT_.diam = false;
@@ -7691,19 +7697,33 @@ function mulaiPramuatMenu_(){
     // Kembalikan tab aktif tiap menu ke semula (kecuali menu yang kebetulan sedang dibuka pengguna).
     setTimeout(function(){
       Object.keys(tabAsal).forEach(function(mk){
-        var a = tabAsal[mk];
-        if(STATE.currentView !== a.view) aturTabMenu_(mk, a.view, a.tab);
+        var x = tabAsal[mk];
+        if(STATE.currentView !== x.view) aturTabMenu_(mk, x.view, x.tab);
       });
     }, 2500);
   }
-  function berikutnya(){
+  function pekerja(daftarMenu){
     if(STATE.token !== tokenAwal){ PRAMUAT_.diam = false; PRAMUAT_.jalan = false; return; } // logout / ganti akun
-    if(idx >= antrean.length){ selesaiSemua(); return; }
-    var it = antrean[idx++];
-    if(STATE.currentView === it.view){ setTimeout(berikutnya, 0); return; } // sedang dibuka pengguna: menu itu memuat sendiri
+    if(!daftarMenu || !daftarMenu.length){
+      var berikut = grup.shift();
+      if(berikut){ pekerja(berikut); return; }
+      if(--pekerjaAktif === 0) selesaiSemua();
+      return;
+    }
+    var it = daftarMenu[0];
+    if(STATE.currentView === it.view){
+      // Sedang dibuka pengguna: jangan dilewati selamanya, coba lagi nanti (maks. 30 kali x 3 detik).
+      it.tunda = (it.tunda || 0) + 1;
+      if(it.tunda > 30){ pekerja([]); return; }
+      grup.push(daftarMenu);
+      setTimeout(function(){ pekerja(null); }, 3000);
+      return;
+    }
+    daftarMenu.shift();
     var langkah = { n: 0 };
     PRAMUAT_.langkah = langkah;
     PRAMUAT_.diam = true;
+    diamAktif++;
     try{
       aturTabMenu_(it.menu, it.view, it.tab);
       jalankanPemuatView_(it.view);
@@ -7711,11 +7731,17 @@ function mulaiPramuatMenu_(){
     PRAMUAT_.langkah = null; // panggilan server yang dikeluarkan langkah ini sudah tercatat di 'langkah'
     var mulai = Date.now();
     (function tunggu(){
-      if(langkah.n <= 0 || Date.now() - mulai > 12000){ PRAMUAT_.diam = false; setTimeout(berikutnya, 120); }
-      else setTimeout(tunggu, 150);
+      if(langkah.n <= 0 || Date.now() - mulai > 12000){
+        if(--diamAktif === 0) PRAMUAT_.diam = false;
+        setTimeout(function(){ pekerja(daftarMenu); }, 60);
+      }
+      else setTimeout(tunggu, 100);
     })();
   }
-  berikutnya();
+  if(!grup.length){ selesaiSemua(); return; }
+  var jumlah = Math.min(3, grup.length);
+  pekerjaAktif = jumlah;
+  for(var w = 0; w < jumlah; w++) pekerja(grup.shift());
 }
 
 // ================= AKUN TERSIMPAN DI PERANGKAT (login) =================
@@ -8184,7 +8210,7 @@ function terapkanDataAwal_(data, isFreshLogin){
   // tanpa henti (soalnya sesi publik juga punya session.nama = "Pengunjung").
   if(data.session && normalizeKeyClient_(data.session.role) !== 'publik' && !data.parsial){
     setTimeout(prefetchPublicDataDiamDiam_, 1500);
-    setTimeout(mulaiPramuatMenu_, 2500); // siapkan data SEMUA sub menu di belakang layar, jadi saat dibuka langsung tampil
+    setTimeout(mulaiPramuatMenu_, 800); // siapkan data SEMUA sub menu di belakang layar, jadi saat dibuka langsung tampil
   }
 }
 
