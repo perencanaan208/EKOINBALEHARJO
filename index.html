@@ -8242,7 +8242,7 @@ function terapkanDataAwal_(data, isFreshLogin){
   }
 
   if(isFreshLogin){
-    if(res.data.session && normalizeKeyClient_(res.data.session.role) === 'admin') pestaSambutan_(res.data.session.nama || 'Admin');
+    if(data.session && normalizeKeyClient_(data.session.role) === 'admin') pestaSambutan_(data.session.nama || 'Admin');
     else showToast('Berhasil masuk. Selamat datang, ' + (STATE.session.nama || '') + '!');
   }
 
