@@ -7751,16 +7751,7 @@ function tawarkanSimpanAkun_(username, nama, password){
     localStorage_set(AKUN_TERSIMPAN_KEY_, JSON.stringify(baru));
     return;
   }
-  if(ada){
-    // Akun tersimpan tanpa password (versi lama): tawarkan sekali untuk menyimpan passwordnya juga.
-    if(bacaDaftarLokal_(AKUN_PW_DITOLAK_KEY_).indexOf(key) !== -1) return;
-  } else if(bacaDaftarLokal_(AKUN_DITOLAK_KEY_).indexOf(key) !== -1){
-    return;
-  }
-  AKUN_MENUNGGU_SIMPAN_ = { username: username, nama: nama || '', password: password || '', sudahAda: !!ada };
-  document.getElementById('simpanAkunNama').textContent = (nama ? nama + ' (' + username + ')' : username);
-  document.getElementById('simpanAkunPassword').checked = true;
-  setTimeout(function(){ openModal('modalSimpanAkun'); }, 700);
+  // Kotak tawaran "Simpan akun ini?" dinonaktifkan: tidak pernah ditampilkan lagi.
 }
 function simpanAkunSekarang_(){
   var a = AKUN_MENUNGGU_SIMPAN_;
