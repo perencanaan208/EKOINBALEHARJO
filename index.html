@@ -2624,9 +2624,9 @@ div[style*="font-weight:700;text-decoration:underline"],
              menyembunyikan/menampilkan sidebar supaya halaman utama bisa
              tampil lebih lega (lihat toggleAppSidebar_ di JS). -->
         <div class="hamburger-btn topbar-icon-btn" onclick="toggleAppSidebar_()" title="Tampilkan/sembunyikan menu">☰</div>
-        <div class="topbar-logo" id="topbarLogo">🪙</div>
+        <div class="topbar-logo" id="topbarLogo"><img src="ekoin-icon-192.png" alt="" style="width:100%;height:100%;object-fit:contain;"></div>
         <div class="topbar-org-text">
-          <div class="topbar-org-title">Elektronik-Koin UPZISNU CARE - LAZISNU</div>
+          <div class="topbar-org-title">E-KOIN UPZISNU CARE-LAZISNU</div>
           <div class="topbar-org-sub">Ranting Baleharjo Kecamatan Sukodono Kabupaten Sragen</div>
           <!-- Sapaan akun yang login: HANYA tampil di HP (menggantikan baris alamat di atas), diisi renderGreetingBanner_() -->
           <div class="topbar-org-sapa" id="topbarOrgSapa"></div>
@@ -7293,7 +7293,18 @@ function showPublicScreen(){
     }
   }catch(e){ dariCacheLocal = false; }
 
-  if(!dariCacheLocal) tampilkanKerangka_();
+  var dataSegarTiba = false;
+  if(!dariCacheLocal){
+    tampilkanKerangka_();
+    // Perangkat baru: pakai salinan data publik dari server Vercel sambil menunggu data terbaru
+    if(window.parent === window && location.protocol === 'https:'){
+      fetch('/api/publik').then(function(r){ return r.ok ? r.json() : null; }).then(function(res){
+        // abaikan kalau data terbaru sudah datang lebih dulu, atau pengguna sudah login
+        if(!res || !res.success || dataSegarTiba || localStorage_get('ekoin_token', null)) return;
+        terapkanDataAwal_(res.data, false);
+      }).catch(function(){ /* tidak ada salinan: tunggu data dari Apps Script */ });
+    }
+  }
 
   // Dulu 2 langkah berurutan (loginPublic() dulu, baru getInitialData()
   // pakai token hasilnya) — sekarang digabung jadi 1x panggilan RPC saja
@@ -7302,6 +7313,7 @@ function showPublicScreen(){
   // yang tampil selalu disegarkan dengan yang terbaru dari server.
   kirimProgresKeWrapper_(80); // meminta data ke server
   callServer('getInitialDataPublic').then(function(res){
+    dataSegarTiba = !!(res && res.success);
     if(!res || !res.success){
       document.getElementById('loadingScreen').style.display = 'none';
       // Sudah terlanjur tampil dari cache localStorage — biarkan saja,
