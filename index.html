@@ -7073,7 +7073,7 @@ function callServerMentah_(fnName){
         // kembali.') tergantung fungsi mana yang dipanggil. Kalau dicocokkan
         // persis, sebagian besar kasus sesi-habis tidak terdeteksi dan
         // halaman macet di loading screen.
-        if(res && res.success === false && String(res.message || '').indexOf('Sesi berakhir') === 0 && !FN_TANPA_AUTO_SESI_HABIS_[fnName]){
+        if(res && res.success === false && String(res.message || '').indexOf('Sesi berakhir') === 0 && !FN_TANPA_AUTO_SESI_HABIS_[fnName] && args[0] === STATE.token){
           handleSessionExpired();
         }
         if(fnName === 'getInitialData' || fnName === 'getInitialDataPublic') bukaAntreanSekunder_();
@@ -7166,10 +7166,8 @@ function mulaiAplikasi_(){
       (!publicScr || publicScr.style.display === 'none') &&
       (!app || app.style.display === 'none');
     if(masihMacet){
-      localStorage_remove('ekoin_token');
-      localStorage_remove('ekoin_token_ts');
-      STATE.token = null;
-      showPublicScreen();
+      if(STATE.token) tampilkanKerangka_(); // lambat bukan berarti logout
+      else showPublicScreen();
     }
   }, 8000);
 
@@ -7342,6 +7340,11 @@ function showPublicScreen(){
   kirimProgresKeWrapper_(80); // meminta data ke server
   callServer('getInitialDataPublic').then(function(res){
     dataSegarTiba = !!(res && res.success);
+    // Pengguna sudah login selagi permintaan ini masih di jalan: jangan timpa sesinya
+    if(localStorage_get('ekoin_token', null)){
+      if(res && res.success) STATE.publicDataCache = { data: res.data, fetchedAt: Date.now() };
+      return;
+    }
     if(!res || !res.success){
       document.getElementById('loadingScreen').style.display = 'none';
       // Sudah terlanjur tampil dari cache localStorage — biarkan saja,
@@ -7359,7 +7362,7 @@ function showPublicScreen(){
     try{ localStorage_set(PUBLIC_CACHE_KEY_, JSON.stringify({ data: res.data })); }catch(e){ /* localStorage penuh/diblokir — abaikan, tidak fatal */ }
   }).catch(function(err){
     document.getElementById('loadingScreen').style.display = 'none';
-    if(dariCacheLocal) return;
+    if(dariCacheLocal || localStorage_get('ekoin_token', null)) return;
     showLogin();
     showToast('Gagal memuat tampilan publik: ' + err.message, 'error');
   });
@@ -8156,6 +8159,11 @@ function bootApp(isFreshLogin){
       // itu ternyata sudah tidak valid/kedaluwarsa — jangan lempar ke form
       // Login, tapi ke Mode Publik saja (sama seperti perilaku lama), biar
       // pengunjung tidak dipaksa login ulang cuma buat lihat data publik.
+      if(!isFreshLogin && String((res && res.message) || '').indexOf('Sesi berakhir') !== 0){
+        tampilkanKerangka_();
+        showToast('Server sedang sibuk. Login Anda masih tersimpan, klik Muat Ulang.', 'error');
+        return;
+      }
       if(!isFreshLogin){
         localStorage_remove('ekoin_token');
         localStorage_remove('ekoin_token_ts');
@@ -8189,8 +8197,8 @@ function bootApp(isFreshLogin){
       showToast('Gagal memuat data lengkap: ' + err.message + '. Coba Muat Ulang.', 'error');
       return;
     }
-    showToast('Gagal terhubung ke server: ' + err.message, 'error');
-    showLogin();
+    tampilkanKerangka_();
+    showToast('Koneksi terputus. Login Anda masih tersimpan, klik Muat Ulang.', 'error');
   });
 }
 
