@@ -16999,13 +16999,13 @@ function renderSumberDanaCards_(tahun){
     var baris = semua.map(function(f){
       var b = rkatDanaBersih_(f), t = rkatAlokasiSumber_(f.id, '').total;
       tB += b; tT += t;
-      return '<tr><td>' + escapeHtml(f.namaKegiatan) + ' <span style="opacity:.7;">(' + escapeHtml(f.subProgramId) + ')</span></td><td>' + formatRupiah(b) + '</td><td>' + formatRupiah(t) + '</td><td>' + formatRupiah(b - t) + '</td></tr>';
+      return '<tr><td>' + escapeHtml(f.namaKegiatan) + ' <span style="opacity:.7;">(' + escapeHtml(f.subProgramId) + ')</span></td><td>' + formatRupiah(b) + '</td><td>' + formatRupiah(t) + '</td>' + selSisa_(b - t) + '</tr>';
     }).join('');
     return '<div class="sd-info sd-induk"><div style="font-weight:700;">🏦 Induk Dana ' + (tahun ? '' : 'Tahun ' + escapeHtml(th) + ' · ') + 'Koin NU + Silpa + Bagi Hasil Bank</div>' +
       '<div style="font-size:11.5px;margin-top:2px;">Dana Koin NU dipakai lebih dulu. Jika sudah habis, kekurangan Program otomatis diambil dari Silpa, lalu Bagi Hasil Bank.' +
       (cad.length ? '' : ' <b>Belum ada rencana Silpa / Bagi Hasil Bank tahun ' + escapeHtml(th) + '.</b>') + '</div>' +
       '<table><tr><th>Sumber</th><th>Dana bersih</th><th>Terpakai</th><th>Sisa</th></tr>' + baris +
-      '<tr class="tot"><td>Total induk</td><td>' + formatRupiah(tB) + '</td><td>' + formatRupiah(tT) + '</td><td>' + formatRupiah(tB - tT) + '</td></tr></table></div>';
+      '<tr class="tot"><td>Total induk</td><td>' + formatRupiah(tB) + '</td><td>' + formatRupiah(tT) + '</td>' + selSisa_(tB - tT) + '</tr></table></div>';
   }).join('');
   el.style.display = 'block';
   el.innerHTML = indukHtml + '<div style="font-weight:700;color:var(--hijau-tua);margin:4px 0 10px;">💰 Sisa Dana per Sumber (Fundraising)</div>' +
@@ -17295,6 +17295,11 @@ function programCocokSumber_(r, sumberId, jenisProgram){
 function realisasiCocokSumber_(r, sumberId, jenisProgram){
   if(r.jenis === 'Fundraising') return sumberId !== FILTER_SUMBER_BELUM_ && r.id === sumberId;
   return programCocokSumber_(r, sumberId, jenisProgram);
+}
+
+// Kolom Sisa di tabel Induk Dana: minus ditulis merah tebal
+function selSisa_(n){
+  return n < 0 ? '<td style="color:#d32f2f;font-weight:800;">' + formatRupiah(n) + '</td>' : '<td>' + formatRupiah(n) + '</td>';
 }
 
 // Catatan merah bila rencana pendapatan sudah lebih kecil daripada anggaran kegiatan yang tercatat
@@ -18045,13 +18050,13 @@ function renderSumberDanaAmilCards_(tahun){
     var baris = utama.concat(cad).map(function(f){
       var b = f.targetAnggaran, t = rkatAmilAlokasiSumber_(f.id, '').total;
       tB += b; tT += t;
-      return '<tr><td>' + escapeHtml(f.namaKegiatan) + ' <span style="opacity:.7;">(' + escapeHtml(f.subKategori) + ')</span></td><td>' + formatRupiah(b) + '</td><td>' + formatRupiah(t) + '</td><td>' + formatRupiah(b - t) + '</td></tr>';
+      return '<tr><td>' + escapeHtml(f.namaKegiatan) + ' <span style="opacity:.7;">(' + escapeHtml(f.subKategori) + ')</span></td><td>' + formatRupiah(b) + '</td><td>' + formatRupiah(t) + '</td>' + selSisa_(b - t) + '</tr>';
     }).join('');
     return '<div class="sd-info sd-induk"><div style="font-weight:700;">🏦 Induk Dana BOP ' + (tahun ? '' : 'Tahun ' + escapeHtml(th) + ' · ') + 'Setoran BOP 20% + Sisa Tahun Sebelumnya + Bagi Hasil Bank</div>' +
       '<div style="font-size:11.5px;margin-top:2px;">Setoran BOP 20% dipakai lebih dulu. Jika sudah habis, kekurangan Program otomatis diambil dari Sisa Anggaran Tahun Sebelumnya, lalu Bagi Hasil Bank.' +
       (cad.length ? '' : ' <b>Belum ada rencana Sisa Tahun Sebelumnya / Bagi Hasil Bank tahun ' + escapeHtml(th) + '.</b>') + '</div>' +
       '<table><tr><th>Sumber</th><th>Dana</th><th>Terpakai</th><th>Sisa</th></tr>' + baris +
-      '<tr class="tot"><td>Total induk</td><td>' + formatRupiah(tB) + '</td><td>' + formatRupiah(tT) + '</td><td>' + formatRupiah(tB - tT) + '</td></tr></table></div>';
+      '<tr class="tot"><td>Total induk</td><td>' + formatRupiah(tB) + '</td><td>' + formatRupiah(tT) + '</td>' + selSisa_(tB - tT) + '</tr></table></div>';
   }).join('');
   el.style.display = 'block';
   el.innerHTML = indukHtml + '<div style="font-weight:700;color:var(--hijau-tua);margin:4px 0 10px;">💰 Sisa Dana per Sumber (Fundraising AMIL)</div>' +
