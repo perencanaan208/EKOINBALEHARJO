@@ -17059,7 +17059,9 @@ function saveRkatHandler_(){
     }
     // Cek awal di sisi klien (backend tetap memvalidasi ulang).
     var fundCek = STATE_RKAT_DATA.find(function(r){ return r.id === payload.sumberFundraisingId; });
-    if(fundCek){
+    var lamaCek = id ? STATE_RKAT_DATA.find(function(r){ return r.id === id; }) : null;
+    var tidakNaik = lamaCek && lamaCek.sumberFundraisingId === payload.sumberFundraisingId && payload.targetAnggaran <= lamaCek.targetAnggaran;
+    if(fundCek && !tidakNaik){
       var sisaCek = (payload.subProgramId === KATEGORI_PENGELUARAN_KHUSUS_)
         ? fundCek.targetAnggaran - rkatPengeluaranKhusus_(fundCek.id, id).total - rkatAlokasiSumber_(fundCek.id, id).total
         : rkatDanaBersih_(fundCek) - rkatAlokasiSumber_(fundCek.id, id).total;
@@ -17295,6 +17297,24 @@ function realisasiCocokSumber_(r, sumberId, jenisProgram){
   return programCocokSumber_(r, sumberId, jenisProgram);
 }
 
+// Catatan merah bila rencana pendapatan sudah lebih kecil daripada anggaran kegiatan yang tercatat
+function catatanKurangDana_(amil, tahun){
+  var semua = amil ? STATE_RKAT_AMIL_DATA : STATE_RKAT_DATA;
+  var baris = [];
+  semua.forEach(function(f){
+    if(f.jenis !== 'Fundraising' || (tahun && f.tahun !== tahun)) return;
+    var dana = amil ? f.targetAnggaran : rkatDanaBersih_(f);
+    var pakai = (amil ? rkatAmilAlokasiSumber_(f.id, '') : rkatAlokasiSumber_(f.id, '')).total;
+    if(pakai <= dana) return;
+    baris.push('<div style="margin-top:4px;">' + escapeHtml(f.namaKegiatan) + ' (' + escapeHtml(String(f.tahun)) + '): dana ' + formatRupiah(dana) +
+      ', dianggarkan ' + formatRupiah(pakai) + ', <b>kurang ' + formatRupiah(pakai - dana) + '</b></div>');
+  });
+  if(!baris.length) return '';
+  return '<div role="alert" style="grid-column:1/-1;width:100%;padding:12px 16px;border-radius:12px;background:#fdecea;color:#a93226;border:1px solid #e6b0aa;font-size:13px;">' +
+    '<b>⚠️ Kurang dana</b>' + baris.join('') +
+    '<div style="margin-top:6px;">Anggaran kegiatan belum bisa ditambah dari sumber ini sampai disesuaikan.</div></div>';
+}
+
 function renderRkatDataFiltered_(){
   var tahun = document.getElementById('rkatDataFilterTahun').value;
   var jenis = STATE_RKAT_TAB === 'inputProgram' ? 'Pentasyarufan' : 'Fundraising';
@@ -17309,7 +17329,7 @@ function renderRkatDataFiltered_(){
   var totalTarget = rows.reduce(function(sum, r){ return sum + r.targetAnggaran; }, 0);
   renderSumberDanaCards_(tahun);
   document.getElementById('rkatDataStatGrid').innerHTML =
-    statCard(jenis === 'Fundraising' ? '💰' : '🎁', 'Target ' + jenis, formatRupiah(totalTarget), rows.length + ' rencana', true);
+    statCard(jenis === 'Fundraising' ? '💰' : '🎁', 'Target ' + jenis, formatRupiah(totalTarget), rows.length + ' rencana', true) + catatanKurangDana_(false, tahun);
 
   var permKey = jenis === 'Pentasyarufan' ? 'rkat_inputProgram' : 'rkat_inputFundraising';
 
@@ -18079,7 +18099,9 @@ function saveRkatAmilHandler_(){
     }
     // Cek awal di sisi klien (backend tetap memvalidasi ulang).
     var fundCek = STATE_RKAT_AMIL_DATA.find(function(r){ return r.id === payload.sumberFundraisingId; });
-    if(fundCek){
+    var lamaCek = id ? STATE_RKAT_AMIL_DATA.find(function(r){ return r.id === id; }) : null;
+    var tidakNaik = lamaCek && lamaCek.sumberFundraisingId === payload.sumberFundraisingId && payload.targetAnggaran <= lamaCek.targetAnggaran;
+    if(fundCek && !tidakNaik){
       var sisaCek = fundCek.targetAnggaran - rkatAmilAlokasiSumber_(fundCek.id, id).total;
       var spCek = rkatAmilSusunSpill_(fundCek, payload.targetAnggaran, id);
       if(spCek.poolAktif){
@@ -18245,7 +18267,7 @@ function renderRkatAmilDataFiltered_(){
   var totalTarget = rows.reduce(function(sum, r){ return sum + r.targetAnggaran; }, 0);
   renderSumberDanaAmilCards_(tahun);
   document.getElementById('rkatAmilDataStatGrid').innerHTML =
-    statCard(jenis === 'Fundraising' ? '💰' : '🗂️', 'Target ' + jenis + ' AMIL', formatRupiah(totalTarget), rows.length + ' rencana', true);
+    statCard(jenis === 'Fundraising' ? '💰' : '🗂️', 'Target ' + jenis + ' AMIL', formatRupiah(totalTarget), rows.length + ' rencana', true) + catatanKurangDana_(true, tahun);
 
   var permKey = jenis === 'Program' ? 'rkatAmil_program' : 'rkatAmil_fundraising';
 
