@@ -16980,7 +16980,7 @@ function renderSumberDanaCards_(tahun){
       '<div class="sd-nama">' + escapeHtml(f.namaKegiatan) + '</div>' +
       '<div class="sd-jenis">' + escapeHtml(f.subProgramId || 'Fundraising') + (tahun ? '' : ' · ' + f.tahun) + '</div>' +
       '<div class="sd-sisa-label">Sisa Dana</div>' +
-      '<div class="sd-sisa">' + formatRupiah(Math.max(sisa, 0)) + '</div>' +
+      '<div class="sd-sisa"' + (sisa < 0 ? ' style="color:#d32f2f;"' : '') + '>' + formatRupiah(sisa) + '</div>' +
       '<div class="sd-bar"><div style="width:' + persen + '%;"></div></div>' +
       '<div class="sd-rinci">Rencana ' + formatRupiah(f.targetAnggaran) + (f.potonganTotal > 0 ? '<br>Potongan − ' + formatRupiah(f.potonganTotal) + ' · Dana bersih ' + formatRupiah(bersih) : '') + '<br>Terpakai ' + formatRupiah(alok.total) +
         ' (' + alok.jumlah + ' program) · ' + persen + '%' + ketCad + '</div>' +
@@ -18032,7 +18032,7 @@ function renderSumberDanaAmilCards_(tahun){
       '<div class="sd-nama">' + escapeHtml(f.namaKegiatan) + '</div>' +
       '<div class="sd-jenis">' + escapeHtml(f.subKategori || 'Fundraising AMIL') + (tahun ? '' : ' · ' + f.tahun) + '</div>' +
       '<div class="sd-sisa-label">Sisa Dana</div>' +
-      '<div class="sd-sisa">' + formatRupiah(Math.max(sisa, 0)) + '</div>' +
+      '<div class="sd-sisa"' + (sisa < 0 ? ' style="color:#d32f2f;"' : '') + '>' + formatRupiah(sisa) + '</div>' +
       '<div class="sd-bar"><div style="width:' + persen + '%;"></div></div>' +
       '<div class="sd-rinci">Rencana ' + formatRupiah(f.targetAnggaran) + '<br>Terpakai ' + formatRupiah(alok.total) +
         ' (' + alok.jumlah + ' program) · ' + persen + '%' + ketCad + '</div>' +
