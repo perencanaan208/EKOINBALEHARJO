@@ -2417,6 +2417,7 @@ div[style*="font-weight:700;text-decoration:underline"],
 .pesta-motto{margin-top:12px;font-size:12px;font-style:italic;color:#ffe9a8;}
 .pesta-tombol{margin-top:18px;border:0;border-radius:999px;padding:12px 28px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2c14e;color:#0b4429;}
 </style>
+<style>.sembunyi-cari{display:none !important;}</style>
 </head>
 <body>
 
@@ -7140,6 +7141,7 @@ function handleSessionExpired(){
 // PERFORMA: dulu `window.onload` -- menunggu SEMUA sumber daya (gambar, font, dsb) selesai dimuat. Sekarang dimulai begitu
 // DOM siap (script defer di <head> sudah dieksekusi saat itu), jadi data/tampilan pertama muncul lebih cepat.
 function mulaiAplikasi_(){
+  naikkanKotakCari_();
   STATE.bootMulaiPada_ = Date.now(); // penanda awal pemuatan (dipakai refresh senyap Beranda agar tidak ikut berebut saat boot)
   // Dipakai handleSessionExpired() untuk meredam notif "Sesi Anda berakhir"
   // selama beberapa detik pertama sejak aplikasi dibuka -- lihat komentar
@@ -17218,7 +17220,7 @@ function cariProgramJalankan_(kunci, gulir){
   var q = cariProgramNormal_(input.value);
   var tombol = function(id, tampil){ var e = document.getElementById(kunci + id); if(e) e.style.display = tampil ? '' : 'none'; };
   tombol('CariHapus', !!q);
-  if(!q){ info.textContent = ''; info.className = 'cari-program-info'; tombol('CariPrev', false); tombol('CariNext', false); return; }
+  if(!q){ saringKegiatan_(kunci, [], false); info.textContent = ''; info.className = 'cari-program-info'; tombol('CariPrev', false); tombol('CariNext', false); return; }
   var kata = q.split(' ');
   Array.prototype.forEach.call(tbody.querySelectorAll(':scope > tr'), function(tr){
     var td0 = tr.children[0];
@@ -17226,6 +17228,7 @@ function cariProgramJalankan_(kunci, gulir){
     var teks = cariProgramNormal_(tr.textContent);
     if(kata.every(function(k){ return teks.indexOf(k) !== -1; })) st.baris.push(tr);
   });
+  saringKegiatan_(kunci, st.baris, true);
   st.baris.forEach(function(tr){ tr.classList.add('baris-sorot'); });
   if(!st.baris.length){
     info.textContent = 'Tidak ditemukan'; info.className = 'cari-program-info tidak';
@@ -17233,8 +17236,27 @@ function cariProgramJalankan_(kunci, gulir){
     return;
   }
   info.className = 'cari-program-info';
-  tombol('CariPrev', st.baris.length > 1); tombol('CariNext', st.baris.length > 1);
-  cariProgramFokus_(kunci, 0, gulir);
+  var jumlah = st.baris.reduce(function(t, tr){ return t + (tr.children[4] ? Number(tr.children[4].textContent.replace(/[^0-9]/g, '')) || 0 : 0); }, 0);
+  info.textContent = st.baris.length + ' kegiatan · ' + formatRupiah(jumlah);
+  tombol('CariPrev', false); tombol('CariNext', false);
+}
+// Saat mencari: hanya kegiatan yang cocok yang tampil. Judul kelompok, subtotal, total, dan kartu dana disembunyikan dulu.
+function saringKegiatan_(kunci, cocok, aktif){
+  var tbody = document.getElementById(CARI_PROGRAM_CFG_[kunci].tbody);
+  Array.prototype.forEach.call(tbody.querySelectorAll(':scope > tr'), function(tr){
+    tr.style.display = (aktif && cocok.indexOf(tr) === -1) ? 'none' : '';
+  });
+  var kaki = tbody.parentNode.tFoot;
+  if(kaki) kaki.style.display = aktif ? 'none' : '';
+  var kartu = document.getElementById(kunci + 'SumberDanaCards');
+  if(kartu) kartu.classList.toggle('sembunyi-cari', aktif);
+}
+// Kotak pencarian dipindah ke atas, tepat di bawah filter Tahun & Sumber Dana
+function naikkanKotakCari_(){
+  ['rkat', 'rkatAmil'].forEach(function(k){
+    var bar = document.getElementById(k + 'CariBar'), grid = document.getElementById(k + 'DataStatGrid');
+    if(bar && grid) grid.parentNode.insertBefore(bar, grid);
+  });
 }
 
 function cariProgramFokus_(kunci, idx, gulir){
