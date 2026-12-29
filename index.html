@@ -17297,6 +17297,47 @@ function realisasiCocokSumber_(r, sumberId, jenisProgram){
   return programCocokSumber_(r, sumberId, jenisProgram);
 }
 
+// Ringkasan pagu di bawah tabel Rekap Program (ikut tercetak), mengikuti filter Tahun & Sumber Dana
+function ringkasanPagu_(amil, tahun, sumberId, tampil, totalDaftar){
+  var badan = document.getElementById(amil ? 'rkatAmilDataTableBody' : 'rkatDataTableBody');
+  var tabel = badan && badan.closest('table');
+  if(!tabel) return;
+  var id = amil ? 'ringkasanPaguAmil' : 'ringkasanPagu';
+  var lama = document.getElementById(id);
+  if(lama) lama.remove();
+  if(!tampil) return;
+  var funds = (amil ? STATE_RKAT_AMIL_DATA : STATE_RKAT_DATA).filter(function(f){
+    return f.jenis === 'Fundraising' && (!tahun || f.tahun === tahun) && (!sumberId || f.id === sumberId);
+  });
+  if(!funds.length) return;
+  var sel = 'border:1px solid #555;padding:6px 8px;';
+  function angka(n, tebal){
+    return '<td style="' + sel + 'text-align:right;white-space:nowrap;' + (tebal ? 'font-weight:700;' : '') + (n < 0 ? 'color:#d32f2f;font-weight:800;' : '') + '">' + formatRupiah(n) + '</td>';
+  }
+  var tR = 0, tP = 0, tD = 0, tS = 0;
+  var baris = funds.map(function(f){
+    var bersih = amil ? f.targetAnggaran : rkatDanaBersih_(f);
+    var dipakai = (amil ? rkatAmilAlokasiSumber_(f.id, '') : rkatAlokasiSumber_(f.id, '')).total;
+    tR += f.targetAnggaran; tP += bersih; tD += dipakai; tS += bersih - dipakai;
+    return '<tr><td style="' + sel + '">' + escapeHtml(f.namaKegiatan) + (tahun ? '' : ' (' + escapeHtml(String(f.tahun)) + ')') + '</td>' +
+      angka(f.targetAnggaran) + angka(bersih) + angka(dipakai) + angka(bersih - dipakai) + '</tr>';
+  }).join('');
+  if(funds.length > 1){
+    baris += '<tr style="background:#f2f6f4;"><td style="' + sel + 'font-weight:700;">JUMLAH</td>' + angka(tR, true) + angka(tP, true) + angka(tD, true) + angka(tS, true) + '</tr>';
+  }
+  var kepala = ['Sumber Dana', 'Rencana Pendapatan', 'Pagu (setelah potongan)', 'Sudah Dianggarkan', 'Sisa Dana'].map(function(t){
+    return '<th style="' + sel + 'background:#0f5132;color:#fff;">' + t + '</th>';
+  }).join('');
+  var catatan = (sumberId && totalDaftar !== tD)
+    ? '<div style="font-size:11px;margin-top:4px;">Catatan: "Sudah Dianggarkan" hanya menghitung bagian yang dibebankan ke sumber dana ini, sehingga bisa berbeda dari Total Keseluruhan daftar di atas.</div>' : '';
+  var kotak = document.createElement('div');
+  kotak.id = id;
+  kotak.style.cssText = 'margin-top:14px;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+  kotak.innerHTML = '<div style="font-weight:700;margin-bottom:6px;">Ringkasan Pagu Anggaran</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:12px;"><tr>' + kepala + '</tr>' + baris + '</table>' + catatan;
+  tabel.insertAdjacentElement('afterend', kotak);
+}
+
 // Kolom Sisa di tabel Induk Dana: minus ditulis merah tebal
 function selSisa_(n){
   return n < 0 ? '<td style="color:#d32f2f;font-weight:800;">' + formatRupiah(n) + '</td>' : '<td>' + formatRupiah(n) + '</td>';
@@ -17459,6 +17500,7 @@ function renderRkatDataFiltered_(){
     '</tr>' : '';
 
   document.getElementById('rkatDataPrintFilterInfo').textContent = (tahun ? ('Tahun ' + tahun) : 'Semua Tahun') + (sumber ? ' • Sumber Dana: ' + namaFilterSumber_('rkatDataFilterSumber') : '');
+  ringkasanPagu_(false, tahun, sumber, jenis === 'Pentasyarufan', totalTarget);
   cariProgramJalankan_('rkat', false); // pencarian yang sedang aktif tetap tersorot setelah tabel dirender ulang
 }
 
@@ -18340,6 +18382,7 @@ function renderRkatAmilDataFiltered_(){
     '</tr>' : '';
 
   document.getElementById('rkatAmilDataPrintFilterInfo').textContent = (tahun ? ('Tahun ' + tahun) : 'Semua Tahun') + (sumber ? ' • Sumber Dana: ' + namaFilterSumber_('rkatAmilDataFilterSumber') : '');
+  ringkasanPagu_(true, tahun, sumber, jenis === 'Program', totalTarget);
   cariProgramJalankan_('rkatAmil', false);
 }
 
