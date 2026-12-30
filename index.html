@@ -21018,21 +21018,13 @@ function cetakDiTabBaru_(w, judul, orientasi){
 
     var bCetak = w.document.getElementById('btnCetakTab');
     var bTutup = w.document.getElementById('btnTutupTab');
-    if(bCetak) bCetak.addEventListener('click', function(){ w.focus(); w.print(); });
+    if(bCetak) bCetak.addEventListener('click', function(){ try{ bersihkanAtasKopTab_(w); }catch(e){} w.focus(); w.print(); });
     if(bTutup) bTutup.addEventListener('click', function(){ w.close(); });
 
-    // Buka dialog cetak otomatis begitu isi (gambar/logo/font) selesai dimuat
-    var sudahCetak = false;
+    // Hanya tampilkan pratinjau. Dialog printer baru terbuka saat tombol "Cetak / Simpan PDF" diklik.
     function bersihkan(){ try{ bersihkanAtasKopTab_(w); }catch(e){} }
-    function cetakSekarang(){
-      if(sudahCetak) return;
-      sudahCetak = true;
-      bersihkan();
-      try{ w.focus(); w.print(); }catch(e){}
-    }
     setTimeout(bersihkan, 100); // tampilan layar langsung rapi, tidak menunggu semua resource selesai
-    w.addEventListener('load', function(){ bersihkan(); setTimeout(cetakSekarang, 500); });
-    setTimeout(cetakSekarang, 4000); // jaga-jaga kalau event load tidak tertembak
+    w.addEventListener('load', bersihkan);
     return true;
   }catch(err){
     return false;
