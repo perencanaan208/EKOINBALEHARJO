@@ -2418,6 +2418,7 @@ div[style*="font-weight:700;text-decoration:underline"],
 .pesta-tombol{margin-top:18px;border:0;border-radius:999px;padding:12px 28px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2c14e;color:#0b4429;}
 </style>
 <style>.sembunyi-cari{display:none !important;}</style>
+<style>.png-kartu{background:#fff;color:#222;border-radius:16px;padding:18px;margin-bottom:16px;}.png-kartu h3{margin:0 0 12px;color:#0f5132;}.png-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;}.png-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;}.png-grid input,.png-grid select{padding:10px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;font-weight:400;background:#fff;color:#222;min-width:0;}.png-btn{background:#0f5132;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:4px;}.png-abu{background:#e4ebe7;color:#222;}.png-baris{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e4ebe7;}.png-baris img,.png-kosong{width:52px;height:64px;object-fit:cover;border-radius:8px;background:#eef3f0;display:flex;align-items:center;justify-content:center;flex:none;}.png-aksi{margin-left:auto;white-space:nowrap;}.png-aksi button{border:0;background:#eef3f0;border-radius:8px;padding:8px;cursor:pointer;}</style>
 </head>
 <body>
 
@@ -8532,6 +8533,7 @@ var MENU_CONFIG = [
   ]},
   { key: 'pengaturanOrg', viewKey: 'pengaturan', adminOnly: true, label: 'Organisasi & Dokumen', shortLabel: 'Atur', icon: NAV_ICON_.pengaturanOrg, subItems: [
     { key: 'organisasi', label: '🏢 Data Organisasi' },
+    { key: 'pengurus', label: '🧑‍🤝‍🧑 Data Pengurus' },
     { key: 'rekening', label: '🏦 Data Rekening' }
   ]},
   { key: 'pengaturanTampilan', viewKey: 'pengaturan', adminOnly: true, label: 'Tampilan & Informasi', shortLabel: 'Atur', icon: NAV_ICON_.pengaturanTampilan, subItems: [
@@ -17360,6 +17362,124 @@ function ringkasanPagu_(amil, tahun, sumberId, tampil, totalDaftar){
   tabel.insertAdjacentElement('afterend', kotak);
 }
 
+// ================= DATA PENGURUS (SK pengesahan & daftar pengurus) =================
+var PNG_ = { sk: {}, list: [], foto: '', file: '', editId: '' };
+var PNG_JABATAN_ = ['Ketua', 'Sekretaris', 'Bendahara', 'Bidang', 'Petugas Koin'];
+function pngEl_(id){ return document.getElementById(id); }
+function pngTgl_(v){ if(!v) return '-'; var b = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], m = String(v).split('-'); return m.length === 3 ? Number(m[2]) + ' ' + b[m[1] - 1] + ' ' + m[0] : v; }
+function pngSebutan_(p){ return p.jabatan === 'Bidang' ? 'Bidang ' + p.bidang : p.jabatan; }
+function pasangPengurus_(){
+  if(pngEl_('pengaturanPengurusSub')) return;
+  var d = document.createElement('div');
+  d.id = 'pengaturanPengurusSub';
+  d.style.display = 'none';
+  d.innerHTML =
+    '<div class="png-kartu"><h3>📄 SK Pengesahan</h3><div class="png-grid">' +
+    '<label>Nomor SK (opsional)<input id="pngNoSk"></label><label>Tanggal SK *<input type="date" id="pngTglSk"></label>' +
+    '<label>Masa khidmat mulai *<input type="date" id="pngMulai"></label><label>Sampai *<input type="date" id="pngSelesai"></label>' +
+    '<label>File SK (PDF/foto, maks. 4 MB)<input type="file" id="pngFileSk" accept="application/pdf,image/*"></label></div>' +
+    '<div id="pngSkInfo"></div><button type="button" class="png-btn" id="pngSimpanSk">Simpan SK</button></div>' +
+    '<div class="png-kartu"><h3 id="pngJudulForm">➕ Input Pengurus</h3><div class="png-grid">' +
+    '<label>Nama lengkap *<input id="pngNama"></label>' +
+    '<label>Jabatan *<select id="pngJabatan">' + PNG_JABATAN_.map(function(j){ return '<option>' + j + '</option>'; }).join('') + '</select></label>' +
+    '<label id="pngBidangBox" style="display:none;">Nama bidang *<input id="pngBidang" placeholder="mis. Fundraising"></label>' +
+    '<label>Alamat<input id="pngAlamat"></label><label>Foto<input type="file" id="pngFoto" accept="image/*"></label></div>' +
+    '<button type="button" class="png-btn" id="pngSimpan">Simpan Pengurus</button> <button type="button" class="png-btn png-abu" id="pngBatal">Kosongkan</button></div>' +
+    '<div class="png-kartu"><h3>👥 Daftar Pengurus</h3><button type="button" class="png-btn" id="pngCetak">🖨️ Cetak PDF</button><div id="pngDaftar">Memuat...</div></div>';
+  var acuan = pngEl_('pengaturanOrganisasiSub');
+  acuan.parentNode.insertBefore(d, acuan);
+  pngEl_('pngJabatan').onchange = function(){ pngEl_('pngBidangBox').style.display = this.value === 'Bidang' ? '' : 'none'; };
+  pngEl_('pngFoto').onchange = function(){ pngKecilkan_(this.files[0]); };
+  pngEl_('pngFileSk').onchange = function(){
+    var f = this.files[0]; PNG_.file = '';
+    if(!f) return;
+    if(f.size > 4 * 1024 * 1024){ this.value = ''; showToast('File SK lebih dari 4 MB.', 'error'); return; }
+    var r = new FileReader(); r.onload = function(){ PNG_.file = r.result; }; r.readAsDataURL(f);
+  };
+  pngEl_('pngSimpanSk').onclick = function(){
+    var p = { nomor: pngEl_('pngNoSk').value.trim(), tglSk: pngEl_('pngTglSk').value, mulai: pngEl_('pngMulai').value, selesai: pngEl_('pngSelesai').value, file: PNG_.file };
+    if(!p.tglSk || !p.mulai || !p.selesai){ showToast('Lengkapi tanggal SK dan masa khidmat.', 'error'); return; }
+    pngKirim_(this, 'savePengurusSk', p, function(){ PNG_.file = ''; pngEl_('pngFileSk').value = ''; });
+  };
+  pngEl_('pngSimpan').onclick = function(){
+    var p = { id: PNG_.editId, nama: pngEl_('pngNama').value.trim(), jabatan: pngEl_('pngJabatan').value, bidang: pngEl_('pngBidang').value.trim(), alamat: pngEl_('pngAlamat').value.trim(), foto: PNG_.foto };
+    if(!p.nama || (p.jabatan === 'Bidang' && !p.bidang)){ showToast('Nama (dan nama bidang) wajib diisi.', 'error'); return; }
+    pngKirim_(this, 'savePengurus', p, pngKosongkan_);
+  };
+  pngEl_('pngBatal').onclick = pngKosongkan_;
+  pngEl_('pngCetak').onclick = pngCetak_;
+  pngEl_('pngDaftar').onclick = function(e){
+    var id = e.target.getAttribute('data-ubah') || e.target.getAttribute('data-hapus');
+    var p = PNG_.list.filter(function(x){ return x.id === id; })[0];
+    if(!p) return;
+    if(e.target.hasAttribute('data-hapus')){ if(confirm('Hapus ' + p.nama + ' dari daftar pengurus?')) pngKirim_(e.target, 'deletePengurus', id); return; }
+    PNG_.editId = id; PNG_.foto = '';
+    pngEl_('pngNama').value = p.nama; pngEl_('pngJabatan').value = p.jabatan; pngEl_('pngJabatan').onchange();
+    pngEl_('pngBidang').value = p.bidang; pngEl_('pngAlamat').value = p.alamat; pngEl_('pngFoto').value = '';
+    pngEl_('pngJudulForm').textContent = '✏️ Ubah Pengurus (foto lama tetap bila tidak diganti)';
+    pngEl_('pngJudulForm').scrollIntoView({ behavior: 'smooth' });
+  };
+}
+function pngKecilkan_(f){
+  PNG_.foto = '';
+  if(!f) return;
+  var img = new Image(), url = URL.createObjectURL(f);
+  img.onload = function(){
+    var k = Math.min(1, 600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    PNG_.foto = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+function pngKosongkan_(){
+  PNG_.editId = ''; PNG_.foto = '';
+  ['pngNama', 'pngBidang', 'pngAlamat', 'pngFoto'].forEach(function(i){ pngEl_(i).value = ''; });
+  pngEl_('pngJudulForm').textContent = '➕ Input Pengurus';
+}
+function pngKirim_(tombol, fn, data, sukses){
+  tombol.disabled = true;
+  callServer(fn, STATE.token, data).then(function(res){
+    tombol.disabled = false;
+    if(!res || !res.success){ showToast((res && res.message) || 'Gagal menyimpan.', 'error'); return; }
+    showToast('Tersimpan.'); if(sukses) sukses(); muatPengurus_();
+  }).catch(function(e){ tombol.disabled = false; showToast('Gagal: ' + e.message, 'error'); });
+}
+function muatPengurus_(){
+  pasangPengurus_();
+  callServer('getPengurus', STATE.token).then(function(res){
+    if(!res || !res.success){ pngEl_('pngDaftar').textContent = (res && res.message) || 'Gagal memuat.'; return; }
+    PNG_.sk = res.data.sk || {}; PNG_.list = res.data.list || [];
+    PNG_.list.sort(function(a, b){ return PNG_JABATAN_.indexOf(a.jabatan) - PNG_JABATAN_.indexOf(b.jabatan) || a.nama.localeCompare(b.nama); });
+    var s = PNG_.sk;
+    pngEl_('pngNoSk').value = s.nomor || ''; pngEl_('pngTglSk').value = s.tglSk || ''; pngEl_('pngMulai').value = s.mulai || ''; pngEl_('pngSelesai').value = s.selesai || '';
+    pngEl_('pngSkInfo').innerHTML = s.fileUrl ? '<p>✅ File SK tersimpan: <a href="' + escapeHtml(s.fileUrl) + '" target="_blank" rel="noopener">Lihat SK</a></p>' : '';
+    pngEl_('pngDaftar').innerHTML = PNG_.list.length ? PNG_.list.map(function(p){
+      return '<div class="png-baris">' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') +
+        '<div><b>' + escapeHtml(p.nama) + '</b><br>' + escapeHtml(pngSebutan_(p)) + '<br><small>' + escapeHtml(p.alamat) + '</small></div>' +
+        '<span class="png-aksi"><button type="button" data-ubah="' + p.id + '">✏️</button> <button type="button" data-hapus="' + p.id + '">🗑️</button></span></div>';
+    }).join('') : '<p>Belum ada data pengurus.</p>';
+  }).catch(function(e){ pngEl_('pngDaftar').textContent = 'Gagal memuat: ' + e.message; });
+}
+function pngCetak_(){
+  if(!PNG_.list.length){ showToast('Belum ada data pengurus.', 'error'); return; }
+  var w = window.open('', '_blank');
+  if(!w){ showToast('Izinkan pop-up untuk mencetak.', 'error'); return; }
+  var s = PNG_.sk, logo = document.querySelector('#topbarLogo img');
+  var ketua = PNG_.list.filter(function(p){ return p.jabatan === 'Ketua'; })[0];
+  var baris = PNG_.list.map(function(p, i){
+    return '<tr><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img class="f" src="' + escapeHtml(p.foto) + '">' : '') + '</td><td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td></tr>';
+  }).join('');
+  w.document.write('<!DOCTYPE html><meta charset="utf-8"><title>Data Pengurus UPZISNU Baleharjo</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:12px;max-width:760px;margin:0 auto;padding:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.kop{display:flex;align-items:center;gap:16px;border-bottom:3px double #0f5132;padding-bottom:8px;text-align:center}.kop img{height:64px}.kop div{flex:1}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #555;padding:6px}th{background:#0f5132;color:#fff}tr{page-break-inside:avoid}.f{width:54px;height:68px;object-fit:cover}@media print{.np{display:none}}</style>' +
+    '<p class="np"><button onclick="window.print()">🖨️ Cetak / Simpan PDF</button> <button onclick="window.close()">Tutup</button></p>' +
+    '<div class="kop">' + (logo ? '<img src="' + escapeHtml(logo.src) + '">' : '') + '<div>UNIT PENGELOLA ZAKAT INFAQ DAN SHADAQAH NAHDLATUL ULAMA<br><b style="font-size:16px">UPZISNU CARE - LAZISNU</b><br>DESA BALEHARJO KECAMATAN SUKODONO KABUPATEN SRAGEN</div></div>' +
+    '<h3 style="text-align:center">SUSUNAN PENGURUS</h3><p>Nomor SK: ' + escapeHtml(s.nomor || '-') + '<br>Tanggal SK: ' + pngTgl_(s.tglSk) + '<br>Masa khidmat: ' + pngTgl_(s.mulai) + ' s.d. ' + pngTgl_(s.selesai) + '</p>' +
+    '<table><tr><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th></tr>' + baris + '</table>' +
+    '<div style="margin-left:65%;margin-top:30px;text-align:center;page-break-inside:avoid">Baleharjo, ' + pngTgl_(new Date().toLocaleDateString('en-CA')) + '<br>Ketua<br><br><br><br><b><u>' + escapeHtml(ketua ? ketua.nama : '....................') + '</u></b></div>');
+  w.document.close();
+}
+
 // Kolom Sisa di tabel Induk Dana: minus ditulis merah tebal
 function selSisa_(n){
   return n < 0 ? '<td style="color:#d32f2f;font-weight:800;">' + formatRupiah(n) + '</td>' : '<td>' + formatRupiah(n) + '</td>';
@@ -20367,6 +20487,9 @@ function switchPengaturanTab(tab){
   document.getElementById('pengaturanPublikSub').style.display = tab === 'publik' ? 'block' : 'none';
   document.getElementById('pengaturanRunningTextSub').style.display = tab === 'runningtext' ? 'block' : 'none';
   document.getElementById('pengaturanOrganisasiSub').style.display = tab === 'organisasi' ? 'block' : 'none';
+  pasangPengurus_();
+  document.getElementById('pengaturanPengurusSub').style.display = tab === 'pengurus' ? 'block' : 'none';
+  if(tab === 'pengurus') muatPengurus_();
   document.getElementById('pengaturanIkonAplikasiSub').style.display = tab === 'ikonaplikasi' ? 'block' : 'none';
   document.getElementById('pengaturanRekeningSub').style.display = tab === 'rekening' ? 'block' : 'none';
   document.getElementById('pengaturanKoreksiSholatSub').style.display = tab === 'koreksisholat' ? 'block' : 'none';
@@ -20375,13 +20498,14 @@ function switchPengaturanTab(tab){
 
   var judul = {
     akun: 'Akun Saya', publik: 'Tampilan Publik', runningtext: 'Running Text',
-    organisasi: 'Data Organisasi', ikonaplikasi: 'Ikon Aplikasi', rekening: 'Data Rekening',
+    organisasi: 'Data Organisasi', pengurus: 'Data Pengurus', ikonaplikasi: 'Ikon Aplikasi', rekening: 'Data Rekening',
     koreksisholat: 'Koreksi Jadwal Sholat', gantipetugas: 'Ganti Nama Petugas', user: 'Manajemen User'
   };
   var subjudul = {
     akun: 'Kelola password akun Anda',
     publik: 'Atur tampilan yang bisa dilihat publik tanpa login',
     runningtext: 'Teks berjalan pengumuman di bawah header',
+    pengurus: 'SK pengesahan dan susunan pengurus',
     organisasi: 'Logo & data pengurus untuk kop surat dan tanda tangan dokumen cetak',
     ikonaplikasi: 'Ikon tab browser & ikon saat aplikasi disimpan/di-install ke HP atau PC',
     rekening: 'Rekening bank/BMT Kas UPZISNU & Kas BOP untuk Surat Perintah Pencairan Dana',
