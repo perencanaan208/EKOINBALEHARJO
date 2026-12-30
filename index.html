@@ -17385,7 +17385,7 @@ function pasangPengurus_(){
     '<label id="pngBidangBox" style="display:none;">Nama bidang *<input id="pngBidang" placeholder="mis. Fundraising"></label>' +
     '<label>Alamat<input id="pngAlamat"></label><label>Foto<input type="file" id="pngFoto" accept="image/*"></label></div>' +
     '<button type="button" class="png-btn" id="pngSimpan">Simpan Pengurus</button> <button type="button" class="png-btn png-abu" id="pngBatal">Kosongkan</button></div>' +
-    '<div class="png-kartu"><h3>👥 Daftar Pengurus</h3><button type="button" class="png-btn" id="pngCetak">🖨️ Cetak PDF</button><div id="pngDaftar">Memuat...</div></div>';
+    '<div class="png-kartu"><h3>👥 Daftar Pengurus</h3><button type="button" class="png-btn" id="pngCetak">🖨️ Cetak PDF</button> <button type="button" class="png-btn" id="pngKartu">🪪 Cetak ID Card Terpilih</button><div id="pngDaftar">Memuat...</div></div>';
   var acuan = pngEl_('pengaturanOrganisasiSub');
   acuan.parentNode.insertBefore(d, acuan);
   pngEl_('pngJabatan').onchange = function(){ pngEl_('pngBidangBox').style.display = this.value === 'Bidang' ? '' : 'none'; };
@@ -17408,7 +17408,16 @@ function pasangPengurus_(){
   };
   pngEl_('pngBatal').onclick = pngKosongkan_;
   pngEl_('pngCetak').onclick = pngCetak_;
+  pngEl_('pngKartu').onclick = function(){
+    var ids = [].map.call(document.querySelectorAll('.png-pilih:checked'), function(c){ return c.value; });
+    pngCetakKartu_(PNG_.list.filter(function(p){ return ids.indexOf(p.id) > -1; }));
+  };
+  pngEl_('pngDaftar').onchange = function(e){
+    if(e.target.id === 'pngSemua') [].forEach.call(document.querySelectorAll('.png-pilih'), function(c){ c.checked = e.target.checked; });
+  };
   pngEl_('pngDaftar').onclick = function(e){
+    var kartu = e.target.getAttribute('data-kartu');
+    if(kartu){ pngCetakKartu_(PNG_.list.filter(function(x){ return x.id === kartu; })); return; }
     var id = e.target.getAttribute('data-ubah') || e.target.getAttribute('data-hapus');
     var p = PNG_.list.filter(function(x){ return x.id === id; })[0];
     if(!p) return;
@@ -17457,11 +17466,11 @@ function muatPengurus_(){
     pngEl_('pngNoSk').value = s.nomor || ''; pngEl_('pngTglSk').value = s.tglSk || ''; pngEl_('pngMulai').value = s.mulai || ''; pngEl_('pngSelesai').value = s.selesai || '';
     pngEl_('pngSkInfo').innerHTML = s.fileUrl ? '<p>✅ File SK tersimpan: <a href="' + escapeHtml(s.fileUrl) + '" target="_blank" rel="noopener">Lihat SK</a></p>' : '';
     pngEl_('pngDaftar').innerHTML = PNG_.list.length ?
-      '<div style="overflow-x:auto;margin-top:12px;"><table class="png-tabel"><thead><tr><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody>' +
+      '<div style="overflow-x:auto;margin-top:12px;"><table class="png-tabel"><thead><tr><th><input type="checkbox" id="pngSemua" title="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody>' +
       PNG_.list.map(function(p, i){
-        return '<tr><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') + '</td>' +
+        return '<tr><td><input type="checkbox" class="png-pilih" value="' + p.id + '"></td><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') + '</td>' +
           '<td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td>' +
-          '<td class="png-aksi"><button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>';
+          '<td class="png-aksi"><button type="button" data-kartu="' + p.id + '" title="Cetak ID Card">🪪</button> <button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p>Belum ada data pengurus.</p>';
   }).catch(function(e){ pngEl_('pngDaftar').textContent = 'Gagal memuat: ' + e.message; });
 }
@@ -17477,6 +17486,41 @@ function pngQr_(nama, jabatan){
   }catch(e){ /* tanpa QR bila pustaka belum termuat */ }
   d.remove();
   return src;
+}
+// ================= ID CARD PENGURUS (ukuran CR80 tegak: 54 x 85,6 mm) =================
+function pngCetakKartu_(daftar){
+  if(!daftar.length){ showToast('Centang dulu pengurus yang mau dicetak.', 'error'); return; }
+  var w = window.open('', '_blank');
+  if(!w){ showToast('Izinkan pop-up untuk mencetak.', 'error'); return; }
+  var logo = document.querySelector('#topbarLogo img'), s = PNG_.sk;
+  var masa = s.mulai && s.selesai ? 'Masa Khidmat ' + String(s.mulai).slice(0, 4) + ' - ' + String(s.selesai).slice(0, 4) : '';
+  var kartu = daftar.map(function(p){
+    var qr = pngQr_(p.nama, pngSebutan_(p));
+    var inisial = String(p.nama).trim().charAt(0).toUpperCase();
+    return '<div class="kartu"><div class="atas">' + (logo ? '<span class="logo"><img src="' + escapeHtml(logo.src) + '"></span>' : '') +
+      '<div class="org">UPZISNU CARE - LAZISNU</div><div class="desa">DESA BALEHARJO · SUKODONO · SRAGEN</div></div>' +
+      '<div class="foto">' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '">' : '<span>' + escapeHtml(inisial) + '</span>') + '</div>' +
+      '<div class="nama' + (p.nama.length > 22 ? ' panjang' : '') + '">' + escapeHtml(p.nama) + '</div>' +
+      '<div class="jabatan">' + escapeHtml(pngSebutan_(p).toUpperCase()) + '</div>' +
+      '<div class="alamat">' + escapeHtml(p.alamat) + '</div>' +
+      '<div class="bawah">' + (qr ? '<img src="' + qr + '">' : '') + '<div><b>KARTU PENGURUS</b><br>' + escapeHtml(masa) + '<br><i>Dari Umat, oleh Umat, untuk Umat</i></div></div></div>';
+  }).join('');
+  w.document.write('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ID Card Pengurus UPZISNU Baleharjo</title><style>' +
+    '@page{size:A4;margin:10mm}*{box-sizing:border-box;margin:0;padding:0}body{background:#78877d;font-family:"Segoe UI",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.bar{display:flex;gap:8px;align-items:center;background:#0f5132;color:#fff;padding:10px 16px;font-size:13px;font-weight:700}.bar span{flex:1}.bar button{border:0;border-radius:8px;background:#fff;color:#0f5132;font-weight:700;padding:10px 14px;cursor:pointer}' +
+    '.lembar{display:flex;flex-wrap:wrap;gap:4mm;justify-content:flex-start;align-content:flex-start;width:190mm;margin:12px auto;padding:6mm;background:#fff}' +
+    '.kartu{width:54mm;height:85.6mm;border:.3mm dashed #999;border-radius:3mm;overflow:hidden;position:relative;background:#fff;text-align:center;page-break-inside:avoid;break-inside:avoid}' +
+    '.atas{height:31mm;background:linear-gradient(135deg,#0b4429,#17794a);color:#fff;padding-top:2mm;border-bottom:1.2mm solid #f2c14e;border-radius:0 0 50% 50%/0 0 7mm 7mm}' +
+    '.logo{display:inline-flex;width:10mm;height:10mm;border-radius:50%;background:#fff;align-items:center;justify-content:center}.logo img{width:9mm;height:9mm;object-fit:contain}' +
+    '.org{font-size:7.6pt;font-weight:800;margin-top:.6mm}.desa{font-size:5pt;letter-spacing:.2mm}' +
+    '.foto{width:24mm;height:29mm;margin:-10mm auto 1.5mm;border:1mm solid #fff;border-radius:3mm;overflow:hidden;background:#e6efe9;box-shadow:0 0 0 .4mm #f2c14e;position:relative;display:flex;align-items:center;justify-content:center}.foto img{width:100%;height:100%;object-fit:cover}.foto span{font-size:28pt;font-weight:800;color:#0f5132}' +
+    '.nama{font-size:8.6pt;font-weight:800;color:#0b4429;line-height:1.15;padding:0 2mm}.nama.panjang{font-size:7.2pt}' +
+    '.jabatan{display:inline-block;margin-top:1.2mm;padding:.6mm 3mm;border-radius:5mm;background:#f2c14e;color:#0b4429;font-size:6.6pt;font-weight:800}' +
+    '.alamat{font-size:5.8pt;color:#555;margin-top:1mm;padding:0 2mm}' +
+    '.bawah{position:absolute;left:0;right:0;bottom:0;height:13mm;background:#0f5132;color:#fff;display:flex;align-items:center;gap:2mm;padding:0 2.5mm;text-align:left;font-size:5.2pt;line-height:1.45}.bawah img{width:10mm;height:10mm;background:#fff;padding:.5mm;border-radius:1mm}.bawah i{color:#ffe29a}' +
+    '@media print{body{background:#fff}.bar{display:none}.lembar{width:auto;margin:0;padding:0}}</style>' +
+    '<div class="bar"><span>Cetak dengan skala 100% (Actual size), ukuran A4</span><button onclick="window.print()">🖨️ Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div><div class="lembar">' + kartu + '</div>');
+  w.document.close();
 }
 function pngCetak_(){
   if(!PNG_.list.length){ showToast('Belum ada data pengurus.', 'error'); return; }
