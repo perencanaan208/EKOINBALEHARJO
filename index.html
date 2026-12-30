@@ -17417,6 +17417,7 @@ function pasangPengurus_(){
     pngEl_('pngNama').value = p.nama; pngEl_('pngJabatan').value = p.jabatan; pngEl_('pngJabatan').onchange();
     pngEl_('pngBidang').value = p.bidang; pngEl_('pngAlamat').value = p.alamat; pngEl_('pngFoto').value = '';
     pngEl_('pngJudulForm').textContent = '✏️ Ubah Pengurus (foto lama tetap bila tidak diganti)';
+    pngEl_('pngBatal').textContent = 'Batal';
     pngEl_('pngJudulForm').scrollIntoView({ behavior: 'smooth' });
   };
 }
@@ -17436,6 +17437,7 @@ function pngKosongkan_(){
   PNG_.editId = ''; PNG_.foto = '';
   ['pngNama', 'pngBidang', 'pngAlamat', 'pngFoto'].forEach(function(i){ pngEl_(i).value = ''; });
   pngEl_('pngJudulForm').textContent = '➕ Input Pengurus';
+  pngEl_('pngBatal').textContent = 'Kosongkan';
 }
 function pngKirim_(tombol, fn, data, sukses){
   tombol.disabled = true;
