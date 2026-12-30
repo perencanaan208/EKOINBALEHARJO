@@ -17488,6 +17488,16 @@ function pngQr_(nama, jabatan){
   return src;
 }
 // ================= ID CARD PENGURUS (ukuran CR80 tegak: 54 x 85,6 mm) =================
+// QR berisi tautan halaman verifikasi, sehingga saat discan data pengurus dicek ke server
+function pngQrTautan_(url){
+  var d = document.createElement('div'), src = '';
+  try{
+    new QRCode(d, { text: url, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+    var c = d.querySelector('canvas');
+    src = c ? c.toDataURL() : '';
+  }catch(e){ showToast('QR belum bisa dibuat, coba cetak lagi sebentar.', 'error'); }
+  return src;
+}
 function pngCetakKartu_(daftar){
   if(!daftar.length){ showToast('Centang dulu pengurus yang mau dicetak.', 'error'); return; }
   var w = window.open('', '_blank');
@@ -17495,7 +17505,7 @@ function pngCetakKartu_(daftar){
   var logo = document.querySelector('#topbarLogo img'), s = PNG_.sk;
   var masa = s.mulai && s.selesai ? 'Masa Khidmat ' + String(s.mulai).slice(0, 4) + ' - ' + String(s.selesai).slice(0, 4) : '';
   var kartu = daftar.map(function(p){
-    var qr = pngQr_(p.nama, pngSebutan_(p));
+    var qr = pngQrTautan_(SURAT_VERIF_BASE_ + '?id=PGR-' + encodeURIComponent(p.id));
     var inisial = String(p.nama).trim().charAt(0).toUpperCase();
     return '<div class="kartu"><div class="atas">' + (logo ? '<span class="logo"><img src="' + escapeHtml(logo.src) + '"></span>' : '') +
       '<div class="org">UPZISNU CARE - LAZISNU</div><div class="desa">DESA BALEHARJO · SUKODONO · SRAGEN</div></div>' +
