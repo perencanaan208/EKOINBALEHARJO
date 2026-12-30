@@ -17407,6 +17407,9 @@ function pasangPengurus_(){
     pngKirim_(this, 'savePengurus', p, pngKosongkan_);
   };
   pngEl_('pngBatal').onclick = pngKosongkan_;
+  pngEl_('pngSkInfo').onclick = function(e){
+    if(e.target.tagName === 'A'){ e.preventDefault(); pngLihatSk_(e.target.getAttribute('href')); }
+  };
   pngEl_('pngCetak').onclick = pngCetak_;
   pngEl_('pngKartu').onclick = function(){
     var ids = [].map.call(document.querySelectorAll('.png-pilih:checked'), function(c){ return c.value; });
@@ -17429,6 +17432,34 @@ function pasangPengurus_(){
     pngEl_('pngBatal').textContent = 'Batal';
     pngEl_('pngJudulForm').scrollIntoView({ behavior: 'smooth' });
   };
+}
+// Pratinjau file SK di dalam aplikasi (tanpa masuk ke Drive / akun email)
+function pngLihatSk_(url){
+  var m = String(url).match(/\/d\/([\w-]+)/) || String(url).match(/[?&]id=([\w-]+)/);
+  if(!m){ window.open(url, '_blank', 'noopener'); return; }
+  var id = m[1];
+  var d = document.createElement('div');
+  d.id = 'pngSkTinjau';
+  d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;';
+  d.innerHTML = '<div id="pngSkKotak" style="width:100%;max-width:900px;height:100%;display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;">' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#0f5132;color:#fff;padding:10px 12px;">' +
+    '<b style="flex:1;">📄 SK Pengesahan</b>' +
+    '<button type="button" data-sk="penuh" class="png-btn png-abu" style="margin:0;">⛶ Layar penuh</button>' +
+    '<a class="png-btn png-abu" style="margin:0;text-decoration:none;font-size:13px;" href="https://drive.google.com/uc?export=download&id=' + id + '" target="_blank" rel="noopener">⬇️ Unduh</a>' +
+    '<button type="button" data-sk="tutup" class="png-btn png-abu" style="margin:0;">✕ Tutup</button></div>' +
+    '<iframe src="https://drive.google.com/file/d/' + id + '/preview" title="Pratinjau SK" allow="fullscreen" style="flex:1;width:100%;border:0;"></iframe></div>';
+  d.onclick = function(e){
+    var aksi = e.target.getAttribute('data-sk');
+    if(e.target === d || aksi === 'tutup'){ d.remove(); return; }
+    if(aksi === 'penuh'){
+      var k = pngEl_('pngSkKotak'), penuh = d.style.padding !== '0px';
+      d.style.padding = penuh ? '0px' : '16px';
+      k.style.maxWidth = penuh ? 'none' : '900px';
+      k.style.borderRadius = penuh ? '0' : '12px';
+      e.target.textContent = penuh ? '🗗 Kecilkan' : '⛶ Layar penuh';
+    }
+  };
+  document.body.appendChild(d);
 }
 function pngKecilkan_(f){
   PNG_.foto = '';
