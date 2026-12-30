@@ -1616,8 +1616,9 @@ html.dark-mode .galeri-speed-group{border-color:#2c3b33;}
   /* Navigasi bawah tetap di atas lapisan gelap & panel menu: saat menu terbuka, tombol tengah berubah jadi silang (✕) untuk menutup. */
   #app.nav-bawah.nav-menu .bottom-nav{z-index:220;}
   #app.nav-menu.menu-terbuka .bn-menu .bn-tambah-lingkar{background:linear-gradient(135deg,#cf9b00,#dab53d);}
-  #app.nav-bawah #appTopbar .topbar-account-hp{display:flex;width:36px;height:36px;}
-  #app.nav-bawah #appTopbar .topbar-account-hp svg{width:18px;height:18px;}
+  #app.nav-bawah #appTopbar .topbar-account-hp{display:none;}
+  #app.nav-bawah .bn-item.bn-akun.bn-keluar{color:#d32f2f;opacity:1;}
+  #app.nav-bawah .bn-item.bn-akun.bn-masuk{color:#1f8a4c;opacity:1;}
   #app.nav-bawah .main-content{padding-bottom:96px;}
   #app.nav-bawah .bottom-nav{
     display:block;position:fixed;left:0;right:0;bottom:0;z-index:150;background:var(--card);
@@ -9295,6 +9296,8 @@ function renderAppNav_(allowed){
       htmlNav_ += '<div class="bn-item' + (activeView === 'galeri' ? ' active' : '') + '" data-view="galeri" onclick="switchView(\'galeri\')">' +
         '<span class="bn-icon">' + ikonNav_('galeri') + '</span>Galeri</div>';
     }
+    // Tombol Login/Logout ikut di navigasi bawah (di HP, tombol di pojok kanan atas disembunyikan)
+    htmlNav_ += htmlAkunNav_(roleNavNorm_ === 'publik');
     bottomNav.innerHTML = htmlNav_;
   }
 
@@ -9329,6 +9332,11 @@ function renderAppNav_(allowed){
 // dari server (default hanya Dashboard). Menu lain yang mungkin diizinkan
 // Admik untuk publik di masa depan akan menampilkan ajakan login, karena
 // datanya memang perlu login untuk diakses lengkap.
+function htmlAkunNav_(publik){
+  return '<div class="bn-item bn-akun ' + (publik ? 'bn-masuk' : 'bn-keluar') + '" onclick="handleSidebarAccountClick_()">' +
+    '<span class="bn-icon">' + (publik ? SVG_ICON_LOGIN_ : SVG_ICON_LOGOUT_) + '</span>' + (publik ? 'Login' : 'Logout') + '</div>';
+}
+
 function renderPublicNav_(allowed, activeView){
   allowed = (allowed && allowed.length) ? allowed : ['dashboard'];
   var items = MENU_CONFIG.filter(function(m){ return allowed.indexOf(m.key) > -1; });
@@ -9347,7 +9355,7 @@ function renderPublicNav_(allowed, activeView){
     bottomNav.innerHTML = items.map(function(m){
       return '<div class="bn-item' + (m.key === activeView ? ' active' : '') + '" data-view="' + m.key + '" onclick="switchPublicView(\'' + m.key + '\')">' +
         '<span class="bn-icon">' + m.icon + '</span>' + escapeHtml(m.shortLabel) + '</div>';
-    }).join('');
+    }).join('') + htmlAkunNav_(true);
   }
 }
 
