@@ -17364,7 +17364,7 @@ function ringkasanPagu_(amil, tahun, sumberId, tampil, totalDaftar){
 
 // ================= DATA PENGURUS (SK pengesahan & daftar pengurus) =================
 var PNG_ = { sk: {}, list: [], foto: '', file: '', editId: '' };
-var PNG_JABATAN_ = ['Ketua', 'Sekretaris', 'Bendahara', 'Bidang', 'Petugas Koin'];
+var PNG_JABATAN_ = ['Ketua', 'Sekretaris', 'Bendahara', 'Divisi Pengumpulan Dana', 'Divisi Penyaluran', 'Divisi Program', 'Divisi SDM'];
 function pngEl_(id){ return document.getElementById(id); }
 function pngTgl_(v){ if(!v) return '-'; var b = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'], m = String(v).split('-'); return m.length === 3 ? Number(m[2]) + ' ' + b[m[1] - 1] + ' ' + m[0] : v; }
 function pngSebutan_(p){ return p.jabatan === 'Bidang' ? 'Bidang ' + p.bidang : p.jabatan; }
@@ -17403,7 +17403,7 @@ function pasangPengurus_(){
   };
   pngEl_('pngSimpan').onclick = function(){
     var p = { id: PNG_.editId, nama: pngEl_('pngNama').value.trim(), jabatan: pngEl_('pngJabatan').value, bidang: pngEl_('pngBidang').value.trim(), alamat: pngEl_('pngAlamat').value.trim(), foto: PNG_.foto };
-    if(!p.nama || (p.jabatan === 'Bidang' && !p.bidang)){ showToast('Nama (dan nama bidang) wajib diisi.', 'error'); return; }
+    if(!p.nama || !p.jabatan){ showToast('Nama dan jabatan wajib diisi.', 'error'); return; }
     pngKirim_(this, 'savePengurus', p, pngKosongkan_);
   };
   pngEl_('pngBatal').onclick = pngKosongkan_;
@@ -17426,7 +17426,7 @@ function pasangPengurus_(){
     if(!p) return;
     if(e.target.hasAttribute('data-hapus')){ if(confirm('Hapus ' + p.nama + ' dari daftar pengurus?')) pngKirim_(e.target, 'deletePengurus', id); return; }
     PNG_.editId = id; PNG_.foto = '';
-    pngEl_('pngNama').value = p.nama; pngEl_('pngJabatan').value = p.jabatan; pngEl_('pngJabatan').onchange();
+    pngEl_('pngNama').value = p.nama; pngEl_('pngJabatan').value = p.jabatan; if(!pngEl_('pngJabatan').value) showToast('Jabatan lama sudah tidak dipakai. Pilih jabatan baru.', 'error');
     pngEl_('pngBidang').value = p.bidang; pngEl_('pngAlamat').value = p.alamat; pngEl_('pngFoto').value = '';
     pngEl_('pngJudulForm').textContent = '✏️ Ubah Pengurus (foto lama tetap bila tidak diganti)';
     pngEl_('pngBatal').textContent = 'Batal';
@@ -17492,7 +17492,7 @@ function muatPengurus_(){
   callServer('getPengurus', STATE.token).then(function(res){
     if(!res || !res.success){ pngEl_('pngDaftar').textContent = (res && res.message) || 'Gagal memuat.'; return; }
     PNG_.sk = res.data.sk || {}; PNG_.list = res.data.list || [];
-    PNG_.list.sort(function(a, b){ return PNG_JABATAN_.indexOf(a.jabatan) - PNG_JABATAN_.indexOf(b.jabatan) || a.nama.localeCompare(b.nama); });
+    PNG_.list.sort(function(a, b){ var u = function(x){ var n = PNG_JABATAN_.indexOf(x.jabatan); return n < 0 ? 99 : n; }; return u(a) - u(b) || a.nama.localeCompare(b.nama); });
     var s = PNG_.sk;
     pngEl_('pngNoSk').value = s.nomor || ''; pngEl_('pngTglSk').value = s.tglSk || ''; pngEl_('pngMulai').value = s.mulai || ''; pngEl_('pngSelesai').value = s.selesai || '';
     pngEl_('pngSkInfo').innerHTML = s.fileUrl ? '<p>✅ File SK tersimpan: <a href="' + escapeHtml(s.fileUrl) + '" target="_blank" rel="noopener">Lihat SK</a></p>' : '';
