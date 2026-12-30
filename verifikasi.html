@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Verifikasi Surat - UPZISNU Desa Baleharjo</title>
+<meta name="robots" content="noindex"><title>Verifikasi - UPZISNU Desa Baleharjo</title>
 <style>
 *{box-sizing:border-box;} html,body{margin:0;min-height:100%;}
 body{background:#dfe7e2;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#444;padding:24px 12px;}
@@ -25,8 +25,8 @@ ul{margin:6px 6px 0;padding-left:20px;} li{padding:4px 0;}
     <div class="c">Kecamatan Sukodono, Kabupaten Sragen</div>
   </div>
   <div id="isi"></div>
-  <div id="status" class="box wait">Memeriksa data surat...</div>
-  <div class="foot">Verifikasi keaslian surat - Sistem Informasi E-Koin UPZISNU Baleharjo</div>
+  <div id="status" class="box wait">Memeriksa data...</div>
+  <div class="foot">Verifikasi keaslian dokumen - Sistem Informasi E-Koin UPZISNU Baleharjo</div>
 </div>
 <script>
 /* GANTI dengan URL Web App Apps Script E-KOIN (Deploy > Manage deployments > salin "Web app URL" yang berakhiran /exec).
@@ -50,7 +50,16 @@ function status(cls, teks) { var s = document.getElementById('status'); s.classN
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (d.status !== 'ok') throw new Error(d.message || 'error');
-      if (!d.found) { status('no', 'Surat TIDAK ditemukan dalam database sistem informasi kami.'); return; }
+      if (!d.found) { status('no', id.indexOf('PGR-') === 0 ? 'Kartu TIDAK terdaftar dalam data pengurus.' : 'Surat TIDAK ditemukan dalam database sistem informasi kami.'); return; }
+      if (d.tipe === 'pengurus') {
+        document.getElementById('isi').innerHTML = '<h4>Data Pengurus :</h4>' +
+          (/^https:\/\//.test(d.foto) ? '<p style="text-align:center"><img src="' + e(d.foto) + '" alt="Foto" style="width:120px;height:150px;object-fit:cover;border-radius:8px"></p>' : '') +
+          '<table>' + row('Nama Lengkap', d.nama) + row('Jabatan', d.jabatan) + row('Nomor SK', d.nomorSk) +
+          row('Tanggal SK', d.tglSk ? tglId(d.tglSk) : '') + row('Masa Khidmat', d.mulai ? tglId(d.mulai) + ' s.d. ' + tglId(d.selesai) : '') + '</table>';
+        if (d.berakhir) status('no', 'Masa khidmat kartu ini SUDAH BERAKHIR.');
+        else status('ok', 'Benar, tercatat sebagai pengurus UPZISNU Care-Lazisnu Desa Baleharjo.');
+        return;
+      }
       var ttd = (d.penandatangan || []).map(function (x) { return '<li><b>' + e(x.nama) + '</b> - ' + e(x.jabatan) + '</li>'; }).join('');
       document.getElementById('isi').innerHTML =
         '<h4>Menyatakan Bahwa :</h4><table>' +
