@@ -17463,22 +17463,50 @@ function muatPengurus_(){
       }).join('') + '</tbody></table></div>' : '<p>Belum ada data pengurus.</p>';
   }).catch(function(e){ pngEl_('pngDaftar').textContent = 'Gagal memuat: ' + e.message; });
 }
+function pngQr_(nama, jabatan){
+  var d = document.createElement('div');
+  d.id = 'pngQrSementara'; d.style.cssText = 'position:fixed;left:-9999px;top:0;';
+  document.body.appendChild(d);
+  var src = '';
+  try{
+    renderTtdQr_(d.id, nama, jabatan);
+    var c = d.querySelector('canvas'), im = d.querySelector('img');
+    src = c ? c.toDataURL() : (im ? im.src : '');
+  }catch(e){ /* tanpa QR bila pustaka belum termuat */ }
+  d.remove();
+  return src;
+}
 function pngCetak_(){
   if(!PNG_.list.length){ showToast('Belum ada data pengurus.', 'error'); return; }
   var w = window.open('', '_blank');
   if(!w){ showToast('Izinkan pop-up untuk mencetak.', 'error'); return; }
   var s = PNG_.sk, logo = document.querySelector('#topbarLogo img');
-  var ketua = PNG_.list.filter(function(p){ return p.jabatan === 'Ketua'; })[0];
+  var alamatEl = document.querySelector('.org-alamat-print');
+  var alamat = (alamatEl && alamatEl.textContent.trim()) || 'Sekretariat : Karanggeneng RT 25 Desa Baleharjo';
+  function cari(j){ return PNG_.list.filter(function(p){ return p.jabatan === j; })[0]; }
+  function ttd(atas, jabatan){
+    var p = cari(jabatan), qr = p ? pngQr_(p.nama, jabatan) : '';
+    return '<div class="ttd">' + atas + '<br>' + jabatan + '<div class="qr">' + (qr ? '<img src="' + qr + '">' : '') + '</div><b><u>' + escapeHtml(p ? p.nama : '....................') + '</u></b></div>';
+  }
   var baris = PNG_.list.map(function(p, i){
-    return '<tr><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img class="f" src="' + escapeHtml(p.foto) + '">' : '') + '</td><td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td></tr>';
+    return '<tr><td>' + (i + 1) + '</td><td class="tengah">' + (p.foto ? '<img class="f" src="' + escapeHtml(p.foto) + '">' : '-') + '</td><td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td></tr>';
   }).join('');
-  w.document.write('<!DOCTYPE html><meta charset="utf-8"><title>Data Pengurus UPZISNU Baleharjo</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:12px;max-width:760px;margin:0 auto;padding:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    '.kop{display:flex;align-items:center;gap:16px;border-bottom:3px double #0f5132;padding-bottom:8px;text-align:center}.kop img{height:64px}.kop div{flex:1}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #555;padding:6px}th{background:#0f5132;color:#fff}tr{page-break-inside:avoid}.f{width:54px;height:68px;object-fit:cover}@media print{.np{display:none}}</style>' +
-    '<p class="np"><button onclick="window.print()">🖨️ Cetak / Simpan PDF</button> <button onclick="window.close()">Tutup</button></p>' +
-    '<div class="kop">' + (logo ? '<img src="' + escapeHtml(logo.src) + '">' : '') + '<div>UNIT PENGELOLA ZAKAT INFAQ DAN SHADAQAH NAHDLATUL ULAMA<br><b style="font-size:16px">UPZISNU CARE - LAZISNU</b><br>DESA BALEHARJO KECAMATAN SUKODONO KABUPATEN SRAGEN</div></div>' +
-    '<h3 style="text-align:center">SUSUNAN PENGURUS</h3><p>Nomor SK: ' + escapeHtml(s.nomor || '-') + '<br>Tanggal SK: ' + pngTgl_(s.tglSk) + '<br>Masa khidmat: ' + pngTgl_(s.mulai) + ' s.d. ' + pngTgl_(s.selesai) + '</p>' +
-    '<table><tr><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th></tr>' + baris + '</table>' +
-    '<div style="margin-left:65%;margin-top:30px;text-align:center;page-break-inside:avoid">Baleharjo, ' + pngTgl_(new Date().toLocaleDateString('en-CA')) + '<br>Ketua<br><br><br><br><b><u>' + escapeHtml(ketua ? ketua.nama : '....................') + '</u></b></div>');
+  var info = [['Nomor SK', s.nomor || '-'], ['Tanggal SK', pngTgl_(s.tglSk)], ['Masa Khidmat', s.mulai ? pngTgl_(s.mulai) + ' s.d. ' + pngTgl_(s.selesai) : '-']].map(function(x){
+    return '<tr><td>' + x[0] + '</td><td>: ' + escapeHtml(x[1]) + '</td></tr>';
+  }).join('');
+  w.document.write('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data Pengurus UPZISNU Baleharjo</title><style>' +
+    '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#78877d;font-family:"Segoe UI",Arial,sans-serif;font-size:13px;color:#1b2b22;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.kertas{max-width:993px;margin:0 auto;background:#fff}.bar{display:flex;align-items:center;gap:8px;background:#0f5132;color:#fff;padding:10px 16px;font-weight:700}.bar span{flex:1}.bar button{border:0;border-radius:8px;background:#fff;color:#0f5132;font-weight:700;padding:10px 16px;cursor:pointer}' +
+    '.isi{padding:56px 48px}.kop{display:flex;align-items:center;justify-content:center;gap:28px;text-align:center;padding-bottom:12px;border-bottom:1px solid #ddd}.kop img{height:72px}' +
+    'h3{color:#0f5132;text-align:center;font-size:18px;margin:14px 0;padding-bottom:14px;border-bottom:1px solid #eee}.info td{padding:2px 8px 2px 0;font-weight:600}' +
+    '.data{width:100%;border-collapse:collapse;margin-top:12px}.data th,.data td{border:1px solid #555;padding:8px;text-align:left}.data th{background:#0f5132;color:#fff;text-transform:uppercase;font-size:12px}.data tr{page-break-inside:avoid}.data .tengah{text-align:center}.f{width:48px;height:60px;object-fit:cover}' +
+    '.tanda{display:flex;justify-content:space-between;margin-top:36px;text-align:center;page-break-inside:avoid}.ttd{width:40%}.qr{height:104px;display:flex;align-items:center;justify-content:center}.qr img{width:90px;height:90px}' +
+    '@media print{body{background:#fff}.bar{display:none}.isi{padding:0}}</style>' +
+    '<div class="kertas"><div class="bar"><span>Pratinjau cetak — pilih "Simpan sebagai PDF" di dialog cetak</span><button onclick="window.print()">🖨️ Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div><div class="isi">' +
+    '<div class="kop">' + (logo ? '<img src="' + escapeHtml(logo.src) + '">' : '') + '<div><b style="color:#667a6e">UNIT PENGELOLA ZAKAT INFAQ DAN SHADAQAH NAHDLATUL ULAMA</b><br><b style="color:#0f5132;font-size:16px">UPZISNU CARE - LAZISNU</b><br><b>DESA BALEHARJO KECAMATAN SUKODONO KABUPATEN SRAGEN</b><br><span style="color:#667a6e;font-size:12px">' + escapeHtml(alamat) + '</span></div></div>' +
+    '<h3>SUSUNAN PENGURUS</h3><table class="info">' + info + '</table>' +
+    '<table class="data"><thead><tr><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th></tr></thead><tbody>' + baris + '</tbody></table>' +
+    '<div class="tanda">' + ttd('Mengetahui,', 'Ketua') + ttd('Baleharjo, ' + pngTgl_(new Date().toLocaleDateString('en-CA')), 'Sekretaris') + '</div></div></div>');
   w.document.close();
 }
 
