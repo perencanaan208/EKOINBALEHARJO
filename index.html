@@ -2418,7 +2418,7 @@ div[style*="font-weight:700;text-decoration:underline"],
 .pesta-tombol{margin-top:18px;border:0;border-radius:999px;padding:12px 28px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2c14e;color:#0b4429;}
 </style>
 <style>.sembunyi-cari{display:none !important;}</style>
-<style>.png-kartu{background:#fff;color:#222;border-radius:16px;padding:18px;margin-bottom:16px;}.png-kartu h3{margin:0 0 12px;color:#0f5132;}.png-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;}.png-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;}.png-grid input,.png-grid select{padding:10px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;font-weight:400;background:#fff;color:#222;min-width:0;}.png-btn{background:#0f5132;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:4px;}.png-abu{background:#e4ebe7;color:#222;}.png-baris{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e4ebe7;}.png-baris img,.png-kosong{width:52px;height:64px;object-fit:cover;border-radius:8px;background:#eef3f0;display:flex;align-items:center;justify-content:center;flex:none;}.png-aksi{margin-left:auto;white-space:nowrap;}.png-aksi button{border:0;background:#eef3f0;border-radius:8px;padding:8px;cursor:pointer;}</style>
+<style>.png-kartu{background:#fff;color:#222;border-radius:16px;padding:18px;margin-bottom:16px;}.png-kartu h3{margin:0 0 12px;color:#0f5132;}.png-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;}.png-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;}.png-grid input,.png-grid select{padding:10px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;font-weight:400;background:#fff;color:#222;min-width:0;}.png-btn{background:#0f5132;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:4px;}.png-abu{background:#e4ebe7;color:#222;}.png-baris{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e4ebe7;}.png-baris img,.png-kosong{width:52px;height:64px;object-fit:cover;border-radius:8px;background:#eef3f0;display:flex;align-items:center;justify-content:center;flex:none;}.png-tabel{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px;}.png-tabel th{background:#0f5132;color:#fff;text-align:left;padding:10px;}.png-tabel td{padding:8px 10px;border-bottom:1px solid #e4ebe7;vertical-align:middle;}.png-tabel tbody tr:nth-child(even){background:#f4f8f6;}.png-tabel img,.png-tabel .png-kosong{width:40px;height:50px;object-fit:cover;border-radius:6px;background:#eef3f0;display:flex;align-items:center;justify-content:center;}.png-aksi{white-space:nowrap;}.png-aksi button{border:0;background:#eef3f0;border-radius:8px;padding:8px;cursor:pointer;}</style>
 </head>
 <body>
 
@@ -17454,11 +17454,13 @@ function muatPengurus_(){
     var s = PNG_.sk;
     pngEl_('pngNoSk').value = s.nomor || ''; pngEl_('pngTglSk').value = s.tglSk || ''; pngEl_('pngMulai').value = s.mulai || ''; pngEl_('pngSelesai').value = s.selesai || '';
     pngEl_('pngSkInfo').innerHTML = s.fileUrl ? '<p>✅ File SK tersimpan: <a href="' + escapeHtml(s.fileUrl) + '" target="_blank" rel="noopener">Lihat SK</a></p>' : '';
-    pngEl_('pngDaftar').innerHTML = PNG_.list.length ? PNG_.list.map(function(p){
-      return '<div class="png-baris">' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') +
-        '<div><b>' + escapeHtml(p.nama) + '</b><br>' + escapeHtml(pngSebutan_(p)) + '<br><small>' + escapeHtml(p.alamat) + '</small></div>' +
-        '<span class="png-aksi"><button type="button" data-ubah="' + p.id + '">✏️</button> <button type="button" data-hapus="' + p.id + '">🗑️</button></span></div>';
-    }).join('') : '<p>Belum ada data pengurus.</p>';
+    pngEl_('pngDaftar').innerHTML = PNG_.list.length ?
+      '<div style="overflow-x:auto;margin-top:12px;"><table class="png-tabel"><thead><tr><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody>' +
+      PNG_.list.map(function(p, i){
+        return '<tr><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') + '</td>' +
+          '<td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td>' +
+          '<td class="png-aksi"><button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p>Belum ada data pengurus.</p>';
   }).catch(function(e){ pngEl_('pngDaftar').textContent = 'Gagal memuat: ' + e.message; });
 }
 function pngCetak_(){
