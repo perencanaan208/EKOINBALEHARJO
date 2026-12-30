@@ -2418,7 +2418,7 @@ div[style*="font-weight:700;text-decoration:underline"],
 .pesta-tombol{margin-top:18px;border:0;border-radius:999px;padding:12px 28px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2c14e;color:#0b4429;}
 </style>
 <style>.sembunyi-cari{display:none !important;}</style>
-<style>.png-kartu{background:#fff;color:#222;border-radius:16px;padding:18px;margin-bottom:16px;}.png-kartu h3{margin:0 0 12px;color:#0f5132;}.png-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;}.png-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;}.png-grid input,.png-grid select{padding:10px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;font-weight:400;background:#fff;color:#222;min-width:0;}.png-btn{background:#0f5132;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:4px;}.png-abu{background:#e4ebe7;color:#222;}.png-baris{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e4ebe7;}.png-baris img,.png-kosong{width:52px;height:64px;object-fit:cover;border-radius:8px;background:#eef3f0;display:flex;align-items:center;justify-content:center;flex:none;}.png-tabel{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px;}.png-tabel th{background:#0f5132;color:#fff;text-align:left;padding:10px;}.png-tabel td{padding:8px 10px;border-bottom:1px solid #e4ebe7;vertical-align:middle;}.png-tabel tbody tr:nth-child(even){background:#f4f8f6;}.png-tabel img,.png-tabel .png-kosong{width:40px;height:50px;object-fit:cover;border-radius:6px;background:#eef3f0;display:flex;align-items:center;justify-content:center;}.png-aksi{white-space:nowrap;}.png-aksi button{border:0;background:#eef3f0;border-radius:8px;padding:8px;cursor:pointer;}</style>
+<style>.png-kartu{background:#fff;color:#222;border-radius:16px;padding:18px;margin-bottom:16px;}.png-kartu h3{margin:0 0 12px;color:#0f5132;}.png-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;}.png-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;}.png-grid input,.png-grid select{padding:10px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;font-weight:400;background:#fff;color:#222;min-width:0;}.png-btn{background:#0f5132;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:4px;}.png-abu{background:#e4ebe7;color:#222;}.png-baris{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e4ebe7;}.png-baris img,.png-kosong{width:52px;height:64px;object-fit:cover;border-radius:8px;background:#eef3f0;display:flex;align-items:center;justify-content:center;flex:none;}.png-tabel{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px;}.png-tabel th{background:#0f5132;color:#fff;text-align:left;padding:10px;}.png-tabel td{padding:8px 10px;border-bottom:1px solid #e4ebe7;vertical-align:middle;}.png-tabel tbody tr:nth-child(even){background:#f4f8f6;}.png-tabel img,.png-tabel .png-kosong{width:40px;height:50px;object-fit:cover;border-radius:6px;background:#eef3f0;display:flex;align-items:center;justify-content:center;}.png-aksi{white-space:nowrap;}.png-aksi button:disabled{opacity:.3;cursor:default;}.png-aksi button{border:0;background:#eef3f0;border-radius:8px;padding:8px;cursor:pointer;}</style>
 </head>
 <body>
 
@@ -17385,7 +17385,7 @@ function pasangPengurus_(){
     '<label id="pngBidangBox" style="display:none;">Nama bidang *<input id="pngBidang" placeholder="mis. Fundraising"></label>' +
     '<label>Alamat<input id="pngAlamat"></label><label>Foto<input type="file" id="pngFoto" accept="image/*"></label></div>' +
     '<button type="button" class="png-btn" id="pngSimpan">Simpan Pengurus</button> <button type="button" class="png-btn png-abu" id="pngBatal">Kosongkan</button></div>' +
-    '<div class="png-kartu"><h3>👥 Daftar Pengurus</h3><button type="button" class="png-btn" id="pngCetak">🖨️ Cetak PDF</button> <button type="button" class="png-btn" id="pngKartu">🪪 Cetak ID Card Terpilih</button><div id="pngDaftar">Memuat...</div></div>';
+    '<div class="png-kartu"><h3>👥 Daftar Pengurus</h3><button type="button" class="png-btn" id="pngCetak">🖨️ Cetak PDF</button> <button type="button" class="png-btn" id="pngKartu">🪪 Cetak ID Card Terpilih</button> <button type="button" class="png-btn" id="pngUnduh">🖼️ Unduh ID Card PNG</button><div id="pngDaftar">Memuat...</div></div>';
   var acuan = pngEl_('pengaturanOrganisasiSub');
   acuan.parentNode.insertBefore(d, acuan);
   pngEl_('pngJabatan').onchange = function(){ pngEl_('pngBidangBox').style.display = this.value === 'Bidang' ? '' : 'none'; };
@@ -17411,6 +17411,10 @@ function pasangPengurus_(){
     if(e.target.tagName === 'A'){ e.preventDefault(); pngLihatSk_(e.target.getAttribute('href')); }
   };
   pngEl_('pngCetak').onclick = pngCetak_;
+  pngEl_('pngUnduh').onclick = function(){
+    var ids = [].map.call(document.querySelectorAll('.png-pilih:checked'), function(c){ return c.value; });
+    pngUnduhKartu_(PNG_.list.filter(function(p){ return ids.indexOf(p.id) > -1; }));
+  };
   pngEl_('pngKartu').onclick = function(){
     var ids = [].map.call(document.querySelectorAll('.png-pilih:checked'), function(c){ return c.value; });
     pngCetakKartu_(PNG_.list.filter(function(p){ return ids.indexOf(p.id) > -1; }));
@@ -17419,6 +17423,10 @@ function pasangPengurus_(){
     if(e.target.id === 'pngSemua') [].forEach.call(document.querySelectorAll('.png-pilih'), function(c){ c.checked = e.target.checked; });
   };
   pngEl_('pngDaftar').onclick = function(e){
+    var naik = e.target.getAttribute('data-naik'), turun = e.target.getAttribute('data-turun'), unduh = e.target.getAttribute('data-unduh');
+    if(naik){ pngGeser_(naik, -1); return; }
+    if(turun){ pngGeser_(turun, 1); return; }
+    if(unduh){ pngUnduhKartu_(PNG_.list.filter(function(x){ return x.id === unduh; })); return; }
     var kartu = e.target.getAttribute('data-kartu');
     if(kartu){ pngCetakKartu_(PNG_.list.filter(function(x){ return x.id === kartu; })); return; }
     var id = e.target.getAttribute('data-ubah') || e.target.getAttribute('data-hapus');
@@ -17492,18 +17500,110 @@ function muatPengurus_(){
   callServer('getPengurus', STATE.token).then(function(res){
     if(!res || !res.success){ pngEl_('pngDaftar').textContent = (res && res.message) || 'Gagal memuat.'; return; }
     PNG_.sk = res.data.sk || {}; PNG_.list = res.data.list || [];
-    PNG_.list.sort(function(a, b){ var u = function(x){ var n = PNG_JABATAN_.indexOf(x.jabatan); return n < 0 ? 99 : n; }; return u(a) - u(b) || a.nama.localeCompare(b.nama); });
+    if(!res.data.urutManual) PNG_.list.sort(function(a, b){ var u = function(x){ var n = PNG_JABATAN_.indexOf(x.jabatan); return n < 0 ? 99 : n; }; return u(a) - u(b) || a.nama.localeCompare(b.nama); });
     var s = PNG_.sk;
     pngEl_('pngNoSk').value = s.nomor || ''; pngEl_('pngTglSk').value = s.tglSk || ''; pngEl_('pngMulai').value = s.mulai || ''; pngEl_('pngSelesai').value = s.selesai || '';
     pngEl_('pngSkInfo').innerHTML = s.fileUrl ? '<p>✅ File SK tersimpan: <a href="' + escapeHtml(s.fileUrl) + '" target="_blank" rel="noopener">Lihat SK</a></p>' : '';
-    pngEl_('pngDaftar').innerHTML = PNG_.list.length ?
-      '<div style="overflow-x:auto;margin-top:12px;"><table class="png-tabel"><thead><tr><th><input type="checkbox" id="pngSemua" title="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody>' +
-      PNG_.list.map(function(p, i){
-        return '<tr><td><input type="checkbox" class="png-pilih" value="' + p.id + '"></td><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') + '</td>' +
-          '<td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td>' +
-          '<td class="png-aksi"><button type="button" data-kartu="' + p.id + '" title="Cetak ID Card">🪪</button> <button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>';
-      }).join('') + '</tbody></table></div>' : '<p>Belum ada data pengurus.</p>';
+    pngGambarDaftar_();
   }).catch(function(e){ pngEl_('pngDaftar').textContent = 'Gagal memuat: ' + e.message; });
+}
+// ---- Urutan naik/turun ----
+function pngGeser_(id, arah){
+  var i = PNG_.list.map(function(x){ return x.id; }).indexOf(id), j = i + arah;
+  if(i < 0 || j < 0 || j >= PNG_.list.length) return;
+  var t = PNG_.list[i]; PNG_.list[i] = PNG_.list[j]; PNG_.list[j] = t;
+  pngGambarDaftar_();
+  clearTimeout(PNG_.timerUrut);
+  PNG_.timerUrut = setTimeout(function(){
+    PNG_.timerUrut = null;
+    callServer('urutPengurus', STATE.token, PNG_.list.map(function(x){ return x.id; })).then(function(res){
+      showToast(res && res.success ? 'Urutan tersimpan.' : ((res && res.message) || 'Urutan gagal disimpan.'), res && res.success ? undefined : 'error');
+    }).catch(function(e){ showToast('Urutan gagal disimpan: ' + e.message, 'error'); });
+  }, 1200);
+}
+// ---- Unduh ID Card sebagai PNG (54 x 85,6 mm pada 600 dpi) ----
+function pngGambar_(url){
+  function muat(src){
+    return new Promise(function(ok){
+      var im = new Image(); if(!/^data:/.test(src)) im.crossOrigin = 'anonymous';
+      im.onload = function(){ ok(im); }; im.onerror = function(){ ok(null); }; im.src = src;
+    });
+  }
+  if(!url) return Promise.resolve(null);
+  // File di Drive diambil lewat server supaya boleh digambar ke kanvas
+  if(/(\/d\/|[?&]id=)[\w-]{20,}/.test(url)){
+    return callServer('getFotoPengurus', STATE.token, url).then(function(r){ return r && r.success ? muat(r.data) : null; }).catch(function(){ return null; });
+  }
+  return muat(url);
+}
+function pngUnduhKartu_(daftar){
+  if(!daftar.length){ showToast('Centang dulu pengurus yang mau diunduh.', 'error'); return; }
+  showToast('Menyiapkan gambar ID Card...');
+  var logoEl = document.querySelector('#topbarLogo img');
+  pngGambar_(logoEl ? logoEl.src : '').then(function(logo){
+    return daftar.reduce(function(antre, p){
+      return antre.then(function(){
+        return Promise.all([pngGambar_(p.foto), pngGambar_(pngQrTautan_(SURAT_VERIF_BASE_ + '?id=PGR-' + encodeURIComponent(p.id)))]).then(function(g){
+          if(p.foto && !g[0]) showToast('Foto ' + p.nama + ' gagal dimuat.', 'error');
+          return pngLukis_(p, logo, g[0], g[1]);
+        });
+      });
+    }, Promise.resolve());
+  }).catch(function(e){ showToast('Gagal membuat PNG: ' + e.message, 'error'); });
+}
+function pngLukis_(p, logo, foto, qr){
+  var S = 600 / 25.4, c = document.createElement('canvas');
+  c.width = Math.round(54 * S); c.height = Math.round(85.6 * S);
+  var g = c.getContext('2d');
+  g.scale(S, S);
+  function kotak(x, y, w, h, r, warna){
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+    if(warna){ g.fillStyle = warna; g.fill(); }
+  }
+  // tulis(): huruf dikecilkan otomatis bila terlalu lebar
+  function tulis(t, y, ukuran, warna, tebal, lebar, x, rata){
+    g.fillStyle = warna; g.textAlign = rata || 'center';
+    do { g.font = (tebal || '') + ' ' + ukuran + 'px "Segoe UI", Arial, sans-serif'; ukuran -= 0.1; } while(g.measureText(t).width > (lebar || 50) && ukuran > 1.2);
+    g.fillText(t, x === undefined ? 27 : x, y);
+  }
+  kotak(0, 0, 54, 85.6, 3, '#fff'); g.save(); g.clip();
+  var grad = g.createLinearGradient(0, 0, 54, 31); grad.addColorStop(0, '#0b4429'); grad.addColorStop(1, '#17794a');
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(54, 0); g.lineTo(54, 25); g.quadraticCurveTo(27, 36, 0, 25); g.closePath();
+  g.fillStyle = grad; g.fill();
+  g.beginPath(); g.moveTo(54, 25); g.quadraticCurveTo(27, 36, 0, 25); g.strokeStyle = '#f2c14e'; g.lineWidth = 1.1; g.stroke();
+  g.beginPath(); g.arc(27, 7, 5, 0, 7); g.fillStyle = '#fff'; g.fill();
+  if(logo){ var k = Math.min(8.2 / logo.width, 8.2 / logo.height); g.drawImage(logo, 27 - logo.width * k / 2, 7 - logo.height * k / 2, logo.width * k, logo.height * k); }
+  tulis('UPZISNU CARE - LAZISNU', 15.8, 2.7, '#fff', '800');
+  tulis('DESA BALEHARJO · SUKODONO · SRAGEN', 19, 1.8, '#fff');
+  kotak(14.6, 21, 24.8, 29.8, 3.2, '#f2c14e'); kotak(15, 21.4, 24, 29, 3, '#fff'); kotak(16, 22.4, 22, 27, 2.2, '#e6efe9');
+  if(foto){
+    g.save(); g.clip();
+    var f = Math.max(22 / foto.width, 27 / foto.height);
+    g.drawImage(foto, 27 - foto.width * f / 2, 35.9 - foto.height * f / 2, foto.width * f, foto.height * f); g.restore();
+  } else tulis(String(p.nama).trim().charAt(0).toUpperCase(), 39.5, 11, '#0f5132', '800');
+  tulis(p.nama, 55.8, 3.1, '#0b4429', '800');
+  var jab = pngSebutan_(p).toUpperCase();
+  g.font = '800 2.3px "Segoe UI", Arial, sans-serif';
+  var lj = Math.min(48, g.measureText(jab).width + 6);
+  kotak(27 - lj / 2, 57.8, lj, 4.6, 2.3, '#f2c14e'); tulis(jab, 61, 2.3, '#0b4429', '800', lj - 3);
+  tulis(p.alamat || '', 66, 2.1, '#555');
+  g.fillStyle = '#0f5132'; g.fillRect(0, 72.6, 54, 13);
+  var kiri = 3;
+  if(qr){ g.fillStyle = '#fff'; g.fillRect(2.5, 74.1, 10, 10); g.drawImage(qr, 3, 74.6, 9, 9); kiri = 14.5; }
+  var s = PNG_.sk, masa = s.mulai && s.selesai ? 'Masa Khidmat ' + String(s.mulai).slice(0, 4) + ' - ' + String(s.selesai).slice(0, 4) : '';
+  tulis('KARTU PENGURUS', 77, 2, '#fff', '800', 37, kiri, 'left');
+  tulis(masa, 79.8, 1.8, '#fff', '', 37, kiri, 'left');
+  tulis('Dari Umat, oleh Umat, untuk Umat', 82.6, 1.8, '#ffe29a', 'italic', 37, kiri, 'left');
+  g.restore();
+  return new Promise(function(ok, gagal){
+    c.toBlob(function(b){
+      if(!b){ gagal(new Error('Gambar tidak bisa dibuat')); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = 'IDCard-' + String(p.nama).replace(/[^\w]+/g, '-') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); ok(); }, 600);
+    }, 'image/png');
+  });
 }
 function pngQr_(nama, jabatan){
   var d = document.createElement('div');
@@ -17562,6 +17662,15 @@ function pngCetakKartu_(daftar){
     '@media print{body{background:#fff}.bar{display:none}.lembar{width:auto;margin:0;padding:0}}</style>' +
     '<div class="bar"><span>Cetak dengan skala 100% (Actual size), ukuran A4</span><button onclick="window.print()">🖨️ Cetak / Simpan PDF</button><button onclick="window.close()">Tutup</button></div><div class="lembar">' + kartu + '</div>');
   w.document.close();
+}
+function pngGambarDaftar_(){
+    pngEl_('pngDaftar').innerHTML = PNG_.list.length ?
+      '<div style="overflow-x:auto;margin-top:12px;"><table class="png-tabel"><thead><tr><th><input type="checkbox" id="pngSemua" title="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama Lengkap</th><th>Jabatan</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody>' +
+      PNG_.list.map(function(p, i){
+        return '<tr><td><input type="checkbox" class="png-pilih" value="' + p.id + '"></td><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') + '</td>' +
+          '<td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td>' +
+          '<td class="png-aksi"><button type="button" data-naik="' + p.id + '" title="Naikkan"' + (i === 0 ? ' disabled' : '') + '>⬆️</button> <button type="button" data-turun="' + p.id + '" title="Turunkan"' + (i === PNG_.list.length - 1 ? ' disabled' : '') + '>⬇️</button> <button type="button" data-unduh="' + p.id + '" title="Unduh ID Card PNG">🖼️</button> <button type="button" data-kartu="' + p.id + '" title="Cetak ID Card">🪪</button> <button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p>Belum ada data pengurus.</p>';
 }
 function pngCetak_(){
   if(!PNG_.list.length){ showToast('Belum ada data pengurus.', 'error'); return; }
