@@ -2411,6 +2411,7 @@ div[style*="font-weight:700;text-decoration:underline"],
 .pesta-ikon{font-size:54px;line-height:1.1;}
 .pesta-lambai{display:inline-block;font-size:72px;transform-origin:70% 85%;animation:pestaLambai .9s ease-in-out infinite;}
 @keyframes pestaLambai{0%,100%{transform:rotate(-18deg);}50%{transform:rotate(22deg);}}
+.pesta-foto{width:104px;height:104px;border-radius:50%;object-fit:cover;object-position:top;border:4px solid #f2c14e;background:#fff;}
 .pesta-salam{margin-top:6px;font-size:15px;font-weight:600;}
 .pesta-nama{margin:6px 0 10px;font-size:32px;font-weight:800;color:#ffd96a;word-break:break-word;}
 .pesta-peran{display:inline-block;margin:0 0 12px;padding:3px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:700;}
@@ -8280,7 +8281,7 @@ function terapkanDataAwal_(data, isFreshLogin){
   if(isFreshLogin){
     var peran = data.session ? normalizeKeyClient_(data.session.role) : '';
     var SEBUTAN = { admin: 'Admin', petugas: 'Petugas Koin', sekretaris: 'Sekretaris', bendahara: 'Bendahara' };
-    if(SEBUTAN[peran]) pestaSambutan_(data.session.nama || SEBUTAN[peran], SEBUTAN[peran]);
+    if(SEBUTAN[peran]){ pestaSambutan_(data.session.nama || SEBUTAN[peran], SEBUTAN[peran]); pasangFotoSalam_(data.session.nama || '', true); }
     else showToast('Berhasil masuk. Selamat datang, ' + (STATE.session.nama || '') + '!');
   }
 
@@ -9499,6 +9500,7 @@ function konfirmasiLogout_(){
   var namaKeluar = (STATE.session && (STATE.session.nama || STATE.session.username)) || 'Pengguna';
   finishLogout_();
   salamPerpisahan_(namaKeluar);
+  pasangFotoSalam_(namaKeluar, false);
 }
 
 // ================= SALAM PERPISAHAN SETELAH LOGOUT (tangan melambai) =================
@@ -17412,7 +17414,7 @@ function pasangPengurus_(){
   pngEl_('pngSimpan').onclick = function(){
     var p = { id: PNG_.editId, nama: pngEl_('pngNama').value.trim(), jabatan: pngEl_('pngJabatan').value, bidang: pngEl_('pngBidang').value.trim(), alamat: pngEl_('pngAlamat').value.trim(), foto: PNG_.foto };
     if(!p.nama || !p.jabatan){ showToast('Nama dan jabatan wajib diisi.', 'error'); return; }
-    pngKirim_(this, 'savePengurus', p, pngKosongkan_);
+    pngSimpanCepat_(p);
   };
   pngEl_('pngBatal').onclick = pngKosongkan_;
   pngEl_('pngSkInfo').onclick = function(e){
@@ -17440,7 +17442,7 @@ function pasangPengurus_(){
     var id = e.target.getAttribute('data-ubah') || e.target.getAttribute('data-hapus');
     var p = PNG_.list.filter(function(x){ return x.id === id; })[0];
     if(!p) return;
-    if(e.target.hasAttribute('data-hapus')){ if(confirm('Hapus ' + p.nama + ' dari daftar pengurus?')) pngKirim_(e.target, 'deletePengurus', id); return; }
+    if(e.target.hasAttribute('data-hapus')){ if(confirm('Hapus ' + p.nama + ' dari daftar pengurus?')) pngHapusCepat_(id); return; }
     PNG_.editId = id; PNG_.foto = '';
     pngEl_('pngNama').value = p.nama; pngEl_('pngJabatan').value = p.jabatan; if(!pngEl_('pngJabatan').value) showToast('Jabatan lama sudah tidak dipakai. Pilih jabatan baru.', 'error');
     pngEl_('pngBidang').value = p.bidang; pngEl_('pngAlamat').value = p.alamat; pngEl_('pngFoto').value = '';
@@ -17495,6 +17497,59 @@ function pngKosongkan_(){
   pngEl_('pngJudulForm').textContent = '➕ Input Pengurus';
   pngEl_('pngBatal').textContent = 'Kosongkan';
 }
+// Tabel diubah seketika, server menyusul. Kalau gagal, data dimuat ulang dari server.
+function pngProses_(fn, data, pesanOk, bilaGagal){
+  PNG_.proses = (PNG_.proses || 0) + 1;
+  pngGambarDaftar_();
+  function selesai(res){
+    PNG_.proses--;
+    if(res && res.success) showToast(pesanOk);
+    else { showToast((res && res.message) || 'Gagal menyimpan. Periksa koneksi lalu coba lagi.', 'error'); if(bilaGagal) bilaGagal(); }
+    if(!PNG_.proses) muatPengurus_();
+  }
+  callServer(fn, STATE.token, data).then(selesai).catch(function(){ selesai(null); });
+}
+function pngSimpanCepat_(p){
+  if(String(p.id).indexOf('tmp-') === 0){ showToast('Tunggu sebentar, data ini masih disimpan.', 'error'); return; }
+  var lama = PNG_.list.filter(function(x){ return x.id === p.id; })[0];
+  var baru = { id: p.id || 'tmp-' + Date.now(), nama: p.nama, jabatan: p.jabatan, bidang: p.bidang, alamat: p.alamat, foto: p.foto || (lama ? lama.foto : ''), proses: true };
+  if(lama) PNG_.list[PNG_.list.indexOf(lama)] = baru; else PNG_.list.push(baru);
+  pngKosongkan_();
+  pngProses_('savePengurus', p, 'Tersimpan.', function(){
+    PNG_.editId = p.id; PNG_.foto = p.foto;
+    pngEl_('pngNama').value = p.nama; pngEl_('pngJabatan').value = p.jabatan; pngEl_('pngAlamat').value = p.alamat;
+  });
+}
+function pngHapusCepat_(id){
+  PNG_.list = PNG_.list.filter(function(x){ return x.id !== id; });
+  pngProses_('deletePengurus', id, 'Data dihapus.');
+}
+// ---- Foto pengurus di sambutan login & salam logout (dicocokkan dari nama akun) ----
+function kunciFoto_(nama){ return 'ekoin_foto_salam_' + String(nama).toLowerCase().split(',')[0].trim(); }
+function tampilFotoSalam_(lapis, url){
+  var ikon = lapis.querySelector('.pesta-ikon');
+  if(!ikon || !/^https:\/\//.test(url)) return;
+  var img = new Image();
+  img.alt = 'Foto'; img.className = 'pesta-foto';
+  img.onload = function(){
+    var lambai = ikon.classList.contains('pesta-lambai');
+    ikon.parentNode.insertBefore(img, ikon);
+    if(lambai){ ikon.style.fontSize = '40px'; ikon.style.marginTop = '-18px'; } else ikon.remove();
+  };
+  img.src = url;
+}
+function pasangFotoSalam_(nama, ambilServer){
+  var lapis = document.getElementById('pestaSambutan');
+  if(!lapis) return;
+  var simpanan = localStorage_get(kunciFoto_(nama), '') || '';
+  if(simpanan) tampilFotoSalam_(lapis, simpanan);
+  if(!ambilServer) return;
+  callServer('getFotoSaya', STATE.token).then(function(r){
+    if(!r || !r.success) return;
+    localStorage_set(kunciFoto_(nama), r.data || '');
+    if(!simpanan && r.data) tampilFotoSalam_(lapis, r.data);
+  }).catch(function(){});
+}
 function pngKirim_(tombol, fn, data, sukses){
   tombol.disabled = true;
   callServer(fn, STATE.token, data).then(function(res){
@@ -17507,6 +17562,7 @@ function muatPengurus_(){
   pasangPengurus_();
   callServer('getPengurus', STATE.token).then(function(res){
     if(!res || !res.success){ pngEl_('pngDaftar').textContent = (res && res.message) || 'Gagal memuat.'; return; }
+    if(PNG_.proses > 0) return; // masih ada yang sedang disimpan: jangan timpa dengan data lama
     PNG_.sk = res.data.sk || {}; PNG_.list = res.data.list || [];
     if(!res.data.urutManual) PNG_.list.sort(function(a, b){ var u = function(x){ var n = PNG_JABATAN_.indexOf(x.jabatan); return n < 0 ? 99 : n; }; return u(a) - u(b) || a.nama.localeCompare(b.nama); });
     var s = PNG_.sk;
@@ -17677,7 +17733,7 @@ function pngGambarDaftar_(){
       PNG_.list.map(function(p, i){
         return '<tr><td><input type="checkbox" class="png-pilih" value="' + p.id + '"></td><td>' + (i + 1) + '</td><td>' + (p.foto ? '<img src="' + escapeHtml(p.foto) + '" alt="">' : '<span class="png-kosong">👤</span>') + '</td>' +
           '<td><b>' + escapeHtml(p.nama) + '</b></td><td>' + escapeHtml(pngSebutan_(p)) + '</td><td>' + escapeHtml(p.alamat) + '</td>' +
-          '<td class="png-aksi"><button type="button" data-naik="' + p.id + '" title="Naikkan"' + (i === 0 ? ' disabled' : '') + '>⬆️</button> <button type="button" data-turun="' + p.id + '" title="Turunkan"' + (i === PNG_.list.length - 1 ? ' disabled' : '') + '>⬇️</button> <button type="button" data-unduh="' + p.id + '" title="Unduh ID Card PNG">🖼️</button> <button type="button" data-kartu="' + p.id + '" title="Cetak ID Card">🪪</button> <button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>';
+          (p.proses ? '<td><small>⏳ Menyimpan...</small></td></tr>' : '<td class="png-aksi"><button type="button" data-naik="' + p.id + '" title="Naikkan"' + (i === 0 ? ' disabled' : '') + '>⬆️</button> <button type="button" data-turun="' + p.id + '" title="Turunkan"' + (i === PNG_.list.length - 1 ? ' disabled' : '') + '>⬇️</button> <button type="button" data-unduh="' + p.id + '" title="Unduh ID Card PNG">🖼️</button> <button type="button" data-kartu="' + p.id + '" title="Cetak ID Card">🪪</button> <button type="button" data-ubah="' + p.id + '" title="Ubah">✏️</button> <button type="button" data-hapus="' + p.id + '" title="Hapus">🗑️</button></td></tr>');
       }).join('') + '</tbody></table></div>' : '<p>Belum ada data pengurus.</p>';
 }
 function pngCetak_(){
