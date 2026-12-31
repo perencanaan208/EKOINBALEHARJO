@@ -9301,7 +9301,7 @@ function renderAppNav_(allowed){
       htmlNav_ += '<div class="bn-item bn-tambah' + (activeView === 'setoran' ? ' active' : '') + '" data-view="setoran" onclick="switchView(\'setoran\')" title="Input Setoran">' +
         '<span class="bn-tambah-lingkar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></span>Setoran</div>';
     }
-    if(roleNavNorm_ !== 'publik' && (adaItemNav_('galeri'))){
+    if(false && adaItemNav_('galeri')){ // tombol Galeri di navigasi bawah dihapus (Galeri ada di panel Menu)
       htmlNav_ += '<div class="bn-item' + (activeView === 'galeri' ? ' active' : '') + '" data-view="galeri" onclick="switchView(\'galeri\')">' +
         '<span class="bn-icon">' + ikonNav_('galeri') + '</span>Galeri</div>';
     }
