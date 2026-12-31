@@ -9203,7 +9203,7 @@ function renderAppNav_(allowed){
     // sudah ada, sama seperti tombol Tambah/Edit/dll di menu lain: Admin
     // selalu boleh, role lain (Petugas/Bendahara/dst) mengikuti toggle
     // "Lihat" yang diatur Admin lewat modal Tambah/Edit User.
-    if(m.key === 'galeri') return canDo('galeri', 'lihat');
+    if(m.key === 'galeri') return canDo('galeri', 'lihat') || (!!STATE.session && normalizeKeyClient_(STATE.session.role) === 'publik');
     return allowed.indexOf(m.key) > -1;
   });
   var activeView = (STATE.currentView && allowed.concat(['pengaturan','galeri']).indexOf(STATE.currentView) > -1) ? STATE.currentView : (items[0] ? items[0].key : null);
@@ -9216,7 +9216,7 @@ function renderAppNav_(allowed){
   // Semua role memakai navigasi bawah di HP. Publik & Petugas: Beranda | (+ Setoran) | Galeri.
   // Role lain (Admin Utama, Sekretaris, Bendahara, dst): Beranda | MENU | Galeri -- MENU membuka daftar
   // lengkap menu + sub-menu sebagai panel dari bawah (sidebar yang sama, lihat CSS .nav-menu).
-  var modeMenu_ = !!roleNavNorm_ && roleNavNorm_ !== 'publik' && roleNavNorm_ !== 'petugas';
+  var modeMenu_ = !!roleNavNorm_ && roleNavNorm_ !== 'petugas'; // publik juga: Beranda | MENU | Login
   var modeNavBawah_ = (roleNavNorm_ === 'publik' || roleNavNorm_ === 'petugas' || modeMenu_);
   var appElNav_ = document.getElementById('app');
   if(appElNav_){
@@ -9293,7 +9293,7 @@ function renderAppNav_(allowed){
       htmlNav_ += '<div class="bn-item bn-tambah' + (activeView === 'setoran' ? ' active' : '') + '" data-view="setoran" onclick="switchView(\'setoran\')" title="Input Setoran">' +
         '<span class="bn-tambah-lingkar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></span>Setoran</div>';
     }
-    if(adaItemNav_('galeri')){
+    if(roleNavNorm_ !== 'publik' && (adaItemNav_('galeri'))){
       htmlNav_ += '<div class="bn-item' + (activeView === 'galeri' ? ' active' : '') + '" data-view="galeri" onclick="switchView(\'galeri\')">' +
         '<span class="bn-icon">' + ikonNav_('galeri') + '</span>Galeri</div>';
     }
