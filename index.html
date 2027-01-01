@@ -23521,5 +23521,25 @@ document.querySelectorAll('.modal-overlay').forEach(function(overlay){
   });
 });
 </script>
+<script>
+// Saat grup menu dibuka, geser sidebar supaya sub menunya terlihat
+document.addEventListener('click', function(e){
+  var kepala = e.target.closest && e.target.closest('#appSidebar .nav-group-header');
+  if(!kepala) return;
+  var urut = [].indexOf.call(document.querySelectorAll('#appSidebar .nav-group-header'), kepala);
+  setTimeout(function(){
+    var h = document.querySelectorAll('#appSidebar .nav-group-header')[urut];
+    var sub = h && h.parentElement.querySelector('.nav-subitems');
+    if(!sub || !sub.offsetHeight) return; // grup ditutup
+    var kotak = h.parentElement;
+    while(kotak && !(kotak.scrollHeight > kotak.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(kotak).overflowY))) kotak = kotak.parentElement;
+    if(!kotak) return;
+    var k = kotak.getBoundingClientRect();
+    var lebih = sub.getBoundingClientRect().bottom - k.bottom + 8;
+    // judul grup tidak boleh ikut hilang ke atas
+    if(lebih > 0) kotak.scrollBy({ top: Math.min(lebih, h.getBoundingClientRect().top - k.top - 4), behavior: 'smooth' });
+  }, 380);
+}, true);
+</script>
 </body>
 </html>
