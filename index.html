@@ -2429,6 +2429,16 @@ div[style*="font-weight:700;text-decoration:underline"],
   #app.nav-bawah .bn-item.active:not(.bn-tambah) .bn-icon{background:#d19a00 !important;color:#fff !important;box-shadow:0 3px 8px rgba(209,154,0,.4);}
 }
 </style>
+<style>
+#sidebarAccountInfo{display:none !important;}
+.sb-profil{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(242,193,78,.45);color:#fff;flex-shrink:0;min-width:0;}
+.sb-profil-foto{width:46px;height:46px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fff;color:#0f5132;font-weight:800;font-size:19px;border:2px solid #f2c14e;}
+.sb-profil-foto img{width:100%;height:100%;object-fit:cover;object-position:top;}
+.sb-profil-teks{display:flex;flex-direction:column;min-width:0;line-height:1.3;}
+.sb-profil-teks b{font-size:14px;overflow-wrap:anywhere;}
+.sb-profil-teks small{font-size:11.5px;color:#f2c14e;font-weight:700;}
+@media (min-width:861px){#app.sidebar-collapsed .sidebar:not(.sidebar-hover-open) .sb-profil{padding:2px;background:none;border:0;justify-content:center;}#app.sidebar-collapsed .sidebar:not(.sidebar-hover-open) .sb-profil-teks{display:none;}#app.sidebar-collapsed .sidebar:not(.sidebar-hover-open) .sb-profil-foto{width:36px;height:36px;font-size:15px;}}
+</style>
 </head>
 <body>
 
@@ -2750,6 +2760,7 @@ else setTimeout(tutupSplashAwal_, 1500);
          tombol Login/Logout SELALU nempel di bawah sidebar, tidak ikut
          ter-scroll walau daftar menunya panjang. -->
     <div class="sidebar" id="appSidebar">
+      <div class="sb-profil" id="sidebarProfil"></div>
       <div class="sidebar-nav" id="appSidebarNav"></div>
       <div class="sidebar-footer">
         <div class="sidebar-reload-btn" id="sidebarReloadBtn" onclick="muatUlangAplikasi_()" title="Muat ulang data terbaru (tanpa reload halaman)">
@@ -9202,6 +9213,7 @@ function switchViewSubTab_(menuKey, subKey){
 // bisa di-expand/collapse — sub-menunya tampil langsung di sidebar, BUKAN
 // sebagai tombol tab terpisah di halaman.
 function renderAppNav_(allowed){
+  perbaruiProfil_();
   allowed = allowed || [];
   var isAdmin = STATE.session && normalizeKeyClient_(STATE.session.role) === 'admin';
   var items = MENU_CONFIG.filter(function(m){
@@ -9341,6 +9353,29 @@ function renderAppNav_(allowed){
 // dari server (default hanya Dashboard). Menu lain yang mungkin diizinkan
 // Admik untuk publik di masa depan akan menampilkan ajakan login, karena
 // datanya memang perlu login untuk diakses lengkap.
+// Kartu profil di bagian atas sidebar (foto, nama, jabatan); menggantikan tulisan "Admin - NAMA" di bawah
+function perbaruiProfil_(){
+  var el = document.getElementById('sidebarProfil');
+  if(!el) return;
+  var ses = STATE.session;
+  var peran = ses ? normalizeKeyClient_(ses.role) : 'publik';
+  var publik = !ses || peran === 'publik';
+  var nama = publik ? 'Pengunjung' : (ses.nama || ses.username || '');
+  var SEBUT = { admin: 'Admin', petugas: 'Petugas Koin', sekretaris: 'Sekretaris', bendahara: 'Bendahara' };
+  var foto = publik ? '' : (localStorage_get(kunciFoto_(nama), '') || '');
+  el.title = nama;
+  el.innerHTML = '<span class="sb-profil-foto">' + (/^https:\/\//.test(foto) ? '<img src="' + escapeHtml(foto) + '" alt="">' : (publik ? '👁️' : escapeHtml(nama.charAt(0).toUpperCase()))) + '</span>' +
+    '<span class="sb-profil-teks"><b>' + escapeHtml(nama) + '</b><small>' + escapeHtml(publik ? 'Mode Publik' : (SEBUT[peran] || ses.role)) + '</small></span>';
+  // Foto diambil sekali per akun di setiap sesi aplikasi
+  if(!publik && STATE.token && PNG_.fotoDiminta !== nama){
+    PNG_.fotoDiminta = nama;
+    callServer('getFotoSaya', STATE.token).then(function(r){
+      if(!r || !r.success){ PNG_.fotoDiminta = ''; return; }
+      if((r.data || '') !== foto){ localStorage_set(kunciFoto_(nama), r.data || ''); perbaruiProfil_(); }
+    }).catch(function(){ PNG_.fotoDiminta = ''; });
+  }
+}
+
 function htmlAkunNav_(publik){
   return '<div class="bn-item bn-akun ' + (publik ? 'bn-masuk' : 'bn-keluar') + '" onclick="handleSidebarAccountClick_()">' +
     '<span class="bn-icon">' + (publik ? SVG_ICON_LOGIN_ : SVG_ICON_LOGOUT_) + '</span>' + (publik ? 'Login' : 'Logout') + '</div>';
