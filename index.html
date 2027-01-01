@@ -11226,6 +11226,29 @@ function loadPenghitunganView(){
   });
 }
 
+// Filter tahun Dokumentasi Agenda: bawaan tahun berjalan, bisa diganti atau "Semua Tahun"
+function filterTahunAgenda_(rows){
+  var info = document.getElementById('hitungInfoJumlah');
+  var sel = document.getElementById('hitungFilterTahun');
+  if(!sel){
+    sel = document.createElement('select');
+    sel.id = 'hitungFilterTahun';
+    sel.setAttribute('aria-label', 'Filter tahun agenda');
+    sel.style.cssText = 'display:block;margin:0 0 12px;padding:10px 14px;border:1px solid #cfd8d3;border-radius:10px;font:inherit;background:#fff;color:#222;min-width:170px;';
+    sel.onchange = function(){ sel.setAttribute('data-pilih', sel.value); renderPenghitunganGrid_(); };
+    info.parentNode.insertBefore(sel, info);
+  }
+  var kini = String(new Date().getFullYear());
+  var pilih = sel.getAttribute('data-pilih');
+  if(pilih === null) pilih = kini;
+  var daftar = [kini];
+  rows.forEach(function(r){ var t = String(r.tanggal).slice(0, 4); if(/^\d{4}$/.test(t) && daftar.indexOf(t) === -1) daftar.push(t); });
+  daftar.sort().reverse();
+  sel.innerHTML = daftar.map(function(t){ return '<option value="' + t + '">Tahun ' + t + '</option>'; }).join('') + '<option value="">Semua Tahun</option>';
+  sel.value = pilih;
+  return pilih;
+}
+
 function renderPenghitunganGrid_(){
   // Daftar di halaman ini diurutkan dari tanggal agenda PALING AWAL ke yang terbaru (nomor urut mengikuti). Dashboard tetap
   // menampilkan foto terbaru lebih dulu, karena urutannya diatur terpisah di server (getPenghitunganKoinSlide).
@@ -11233,11 +11256,13 @@ function renderPenghitunganGrid_(){
     if(a.tanggal !== b.tanggal) return a.tanggal < b.tanggal ? -1 : 1;
     return String(a.timestamp || '') < String(b.timestamp || '') ? -1 : 1;
   });
-  document.getElementById('hitungEmpty').style.display = rows.length ? 'none' : 'block';
+  var adaData = rows.length, tahun = filterTahunAgenda_(rows);
+  if(tahun) rows = rows.filter(function(r){ return String(r.tanggal).slice(0, 4) === tahun; });
+  document.getElementById('hitungEmpty').style.display = adaData ? 'none' : 'block';
   document.getElementById('hitungTableWrap').style.display = rows.length ? '' : 'none';
   document.getElementById('hitungInfoJumlah').textContent = rows.length
     ? 'Menampilkan ' + rows.length + (STATE_HITUNG.total > rows.length ? ' agenda terbaru dari ' + STATE_HITUNG.total + ' agenda' : ' agenda') + ', urut dari tanggal paling awal. Klik jumlah foto untuk melihat fotonya.'
-    : '';
+    : (adaData ? 'Belum ada agenda tahun ' + tahun + '. Pilih tahun lain atau "Semua Tahun".' : '');
   var bisaEdit = canDo('penghitungan', 'edit'), bisaHapus = canDo('penghitungan', 'hapus'), bisaCetak = canDo('penghitungan', 'unduh');
   document.getElementById('hitungThAksi').style.display = (bisaEdit || bisaHapus || bisaCetak) ? '' : 'none';
   document.getElementById('hitungTbody').innerHTML = rows.map(function(r, i){
